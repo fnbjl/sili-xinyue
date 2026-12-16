@@ -41,7 +41,7 @@ CREATE TABLE `qf_access` (
 
 LOCK TABLES `qf_access` WRITE;
 /*!40000 ALTER TABLE `qf_access` DISABLE KEYS */;
-INSERT INTO `qf_access` VALUES (1,1,'dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b0062699999dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b00626','admin','104.22.21.13',0,1797421659,1797422737),(2,1,'c8762ceed74048bb76469d6df7399a38071569be100000c8762ceed74048bb76469d6df7399a38071569be','admin','104.22.17.223',0,1797437414,1797455065),(3,1,'b10f1c4080acb1b031df79a1844a856e875536e2100000b10f1c4080acb1b031df79a1844a856e875536e2','admin','162.158.166.226',0,1797445702,1797447902);
+INSERT INTO `qf_access` VALUES (1,1,'dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b0062699999dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b00626','admin','104.22.21.13',0,1797421659,1797422737),(2,1,'c8762ceed74048bb76469d6df7399a38071569be100000c8762ceed74048bb76469d6df7399a38071569be','admin','104.22.17.223',0,1797437414,1797455482),(3,1,'b10f1c4080acb1b031df79a1844a856e875536e2100000b10f1c4080acb1b031df79a1844a856e875536e2','admin','162.158.166.226',0,1797445702,1797447902);
 /*!40000 ALTER TABLE `qf_access` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -81,7 +81,7 @@ CREATE TABLE `qf_admin` (
 
 LOCK TABLES `qf_admin` WRITE;
 /*!40000 ALTER TABLE `qf_admin` DISABLE KEYS */;
-INSERT INTO `qf_admin` VALUES (1,'admin','07e9db563319d5f8721a47cd17ee67d39bb7d3f2','1234','管理员','','','',0.00,1,'127.0.0.1',0,1797419800,1797455065);
+INSERT INTO `qf_admin` VALUES (1,'admin','07e9db563319d5f8721a47cd17ee67d39bb7d3f2','1234','管理员','','','',0.00,1,'127.0.0.1',0,1797419800,1797455482);
 /*!40000 ALTER TABLE `qf_admin` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -501,7 +501,6 @@ CREATE TABLE `qf_source_fail` (
 
 LOCK TABLES `qf_source_fail` WRITE;
 /*!40000 ALTER TABLE `qf_source_fail` DISABLE KEYS */;
-INSERT INTO `qf_source_fail` VALUES (2,4,0,'https://pan.quark.cn/s/test000000000000000000000000','测试资源','','','{\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/test000000000000000000000000\",\"title\":\"测试资源\",\"code\":\"\",\"category_name\":\"\",\"raw_link\":\"https:\\/\\/pan.quark.cn\\/s\\/test000000000000000000000000\",\"pure\":1,\"links\":[{\"label\":\"\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/test000000000000000000000000\",\"code\":\"\"}]}',1797455065);
 /*!40000 ALTER TABLE `qf_source_fail` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -537,7 +536,7 @@ CREATE TABLE `qf_source_log` (
 
 LOCK TABLES `qf_source_log` WRITE;
 /*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
-INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1),(4,'批量转入链接',1,0,0,0,1,NULL,'{\"type\":\"import\",\"cat\":0,\"total\":1,\"rows\":[{\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/test000000000000000000000000\",\"title\":\"测试资源\",\"code\":\"\",\"category_name\":\"\",\"raw_link\":\"https:\\/\\/pan.quark.cn\\/s\\/test000000000000000000000000\",\"pure\":1,\"links\":[{\"label\":\"\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/test000000000000000000000000\",\"code\":\"\"}]}]}',1797455004,1797455065,1797455065,1,0);
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1);
 /*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
