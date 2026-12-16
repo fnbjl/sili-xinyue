@@ -255,6 +255,7 @@ DROP TABLE IF EXISTS `qf_feedback`;
 CREATE TABLE `qf_feedback` (
   `id` int NOT NULL AUTO_INCREMENT,
   `content` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL,
+  `ip` varchar(64) NOT NULL DEFAULT '' COMMENT '提交IP',
   `create_time` int NOT NULL DEFAULT '0',
   `update_time` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`) USING BTREE
