@@ -259,7 +259,7 @@ CREATE TABLE `qf_feedback` (
   `create_time` int NOT NULL DEFAULT '0',
   `update_time` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -268,6 +268,7 @@ CREATE TABLE `qf_feedback` (
 
 LOCK TABLES `qf_feedback` WRITE;
 /*!40000 ALTER TABLE `qf_feedback` DISABLE KEYS */;
+INSERT INTO `qf_feedback` VALUES (1,'测试需求：想看《三体》电视剧全集 4K','172.69.134.16',1797451477,1797451477);
 /*!40000 ALTER TABLE `qf_feedback` ENABLE KEYS */;
 UNLOCK TABLES;
 
