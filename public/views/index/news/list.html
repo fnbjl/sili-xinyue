@@ -67,6 +67,7 @@
                         <a href="javascript:;" onclick="setType(4)" :class="{active: is_type==4}">迅雷云盘</a>
                         <a href="javascript:;" onclick="setType(5)" :class="{active: is_type==5}">移动云盘</a>
                         <a href="javascript:;" onclick="setType(6)" :class="{active: is_type==6}">合集网盘</a>
+                        <a href="javascript:;" onclick="setType(6)" :class="{active: is_type==6}">合集网盘</a>
                     </div>
                 </div>
                 {else /}
@@ -108,6 +109,8 @@
                                 <span>来源：移动云盘</span>
                                 {elseif condition="$vo.is_type==6"/}
                                 <span>来源：合集网盘</span>
+                                {elseif condition="$vo.is_type==6"/}
+                                <span>来源：合集网盘</span>
                                 {else /}
                                 <span>来源：夸克网盘</span>
                                 {/if}
@@ -117,7 +120,7 @@
                             </div>
                             <div class="btns">
                                 <div class="btn"
-                                    @click.stop="copyText($event,'{$vo.title|trim}','{$vo.url}','{$vo.code}')"><i
+                                    @click.stop="copyText($event,'{$vo.title|trim}')" data-url="{$vo.url}" data-code="{$vo.code}"><i
                                         class="iconfont icon-fenxiang1"></i>复制分享</div>
                                 <a href="/d/{$vo.id}.html" class="btn"><i class="iconfont icon-fangwen"></i>查看详情</a>
                                 <a href="javascript:;" onclick="linkBtn(this)" data-index="{$key}" class="btn">
@@ -189,6 +192,7 @@
                                 <span v-else-if="item.is_type==3">来源：UC网盘</span>
                                 <span v-else-if="item.is_type==4">来源：迅雷网盘</span>
                                 <span v-else-if="item.is_type==5">来源：移动云盘</span>
+                                <span v-else-if="item.is_type==6">来源：合集网盘</span>
                                 <span v-else-if="item.is_type==6">来源：合集网盘</span>
                                 <span v-else-if="item.is_type==9">来源：{{ item.ttype || '其他网盘' }}</span>
                                 <span v-else>来源：夸克网盘</span>
@@ -331,7 +335,7 @@
             if (!item) return;
 
             if (item.check === 'bad') {
-                alert('该资源链接已失效，请换一条');
+                showMessage('暂时无法获取，请稍后重试', 'error');
                 return;
             }
 
@@ -394,14 +398,14 @@
                     } else {
                         item.check = 'bad'
                         __done()
-                        alert(res.data.message || '获取失败')
+                        showMessage('暂时无法获取，请稍后重试', 'error')
                     }
                 }).catch(err => {
                     app.dialogLoading = false
                     __done()
                 })
             } else {
-                alert('暂无可用链接')
+                showMessage('暂时无法获取，请稍后重试', 'error')
             }
         }
 
@@ -618,10 +622,7 @@
         app.localHasData = (__localHasData == 1)
         function switchSource(source) {
             app.currentSource = source;
-            if (app.currentSource == 0 && __localHasData == 0 && !'{$blocked}') {
-                switchSource(1)
-                return
-            }
+            try { sessionStorage.setItem('qsource', source) } catch (e) { }
             if (app.currentSource == 1) {
                 if (app.QLoading || app.QList.length > 0) return
                 if (isBackForward() && restoreQ()) return
@@ -729,13 +730,21 @@
             }
         }
 
+        var __localHasData = <?php echo (int)($list['total_result'] > 0); ?>;
         var __savedType = null
         try { __savedType = sessionStorage.getItem('qtype') } catch (e) { }
         app.is_type = -1; try { sessionStorage.setItem('qtype', -1) } catch (e) { }
         if (!isBackForward()) { try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { } }
-        if ('{$config.is_quan}' == 1 && !'{$blocked}' && __localHasData == 0) {
-            switchSource(1)
+        var __trigger = false
+        try { __trigger = sessionStorage.getItem('qtrigger') === '1'; if (__trigger) sessionStorage.removeItem('qtrigger') } catch (e) { }
+        var __savedSource = 0
+        try { __savedSource = parseInt(sessionStorage.getItem('qsource')) || 0 } catch (e) { }
+        if (__trigger) {
+            // 手动搜索：本地有数据则显示本地，没有才全网搜
+            __savedSource = __localHasData ? 0 : 1;
         }
+        app.currentSource = __savedSource
+        if (__savedSource == 1) { switchSource(1) }
     </script>
 </body>
 

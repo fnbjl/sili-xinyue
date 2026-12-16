@@ -507,7 +507,32 @@ class Source extends QfShop
     }
 
     /**
-     * 保存盘搜服务配置，并同步到线路
+     * 读取盘搜服务配置（资源接口配置页使用）
+     */
+    public function panportConfig()
+    {
+        $error = $this->access();
+        if ($error) {
+            return $error;
+        }
+        $keys = ['panport_base_url', 'panport_transfer_key', 'panport_fallback_key', 'notify_webhook', 'mobile_cookie', 'search_use_panport', 'search_use_xinyue', 'transfer_use_panport', 'transfer_use_xinyue'];
+        $conf = [];
+        foreach ($keys as $k) {
+            $conf[$k] = (string)	hinkacade\Db::name('conf')->where('conf_key', $k)->value('conf_value');
+        }
+        $lines = 	hinkacade\Db::name('api_list')->where('type', 'api')->order('weight desc,id asc')->select()->toArray();
+        $out = [];
+        foreach ($lines as $l) {
+            if (stripos((string)$l['url'], '/openapi/') === false) {
+                continue;
+            }
+            $out[] = ['id' => (int)$l['id'], 'name' => (string)$l['name'], 'url' => (string)$l['url']];
+        }
+        return jok('', ['conf' => $conf, 'lines' => $out]);
+    }
+
+    /**
+     * 保存盘搜服务配置（地址、密钥、开关、通知、移动云盘 cookie）
      */
     public function panportSave()
     {
@@ -518,51 +543,94 @@ class Source extends QfShop
         $base = trim((string)input('panport_base_url', ''));
         $fallback = trim((string)input('panport_fallback_key', ''));
         $transfer = trim((string)input('panport_transfer_key', ''));
-        if ($base === '') {
-            return jerr('请填写盘搜地址');
+        $webhook = trim((string)input('notify_webhook', ''));
+        $mobile = (string)input('mobile_cookie', '');
+        $usePanport = (int)input('search_use_panport', 1);
+        $useXinyue = (int)input('search_use_xinyue', 1);
+        $tPanport = (int)input('transfer_use_panport', 1);
+        $tXinyue = (int)input('transfer_use_xinyue', 1);
+
+        $conf = [
+            'panport_fallback_key' => $fallback,
+            'panport_transfer_key' => $transfer,
+            'notify_webhook' => $webhook,
+            'mobile_cookie' => $mobile,
+            'search_use_panport' => $usePanport ? 1 : 0,
+            'search_use_xinyue' => $useXinyue ? 1 : 0,
+            'transfer_use_panport' => $tPanport ? 1 : 0,
+            'transfer_use_xinyue' => $tXinyue ? 1 : 0,
+        ];
+
+        $syncN = 0;
+        if ($base !== '') {
+            $base = rtrim($base, '/');
+            if (!preg_match('#^https?://#i', $base)) {
+                $base = 'http://' . $base;
+            }
+            $conf['panport_base_url'] = $base;
+
+            // 把盘搜地址同步到所有盘搜线路
+            $lines = 	hinkacade\Db::name('api_list')->where('type', 'api')->select()->toArray();
+            foreach ($lines as $l) {
+                if (strpos((string)$l['url'], '/openapi/search') === false) {
+                    continue;
+                }
+                $headers = json_decode((string)$l['headers'], true);
+                if (!is_array($headers)) {
+                    $headers = [];
+                }
+                if ($fallback !== '') {
+                    $headers['X-API-Key'] = $fallback;
+                }
+                	hinkacade\Db::name('api_list')->where('id', $l['id'])->update([
+                    'url' => $base . '/openapi/search',
+                    'headers' => json_encode($headers, JSON_UNESCAPED_UNICODE),
+                    'update_time' => time(),
+                ]);
+                $syncN++;
+            }
+        }
+
+        foreach ($conf as $k => $v) {
+            $row = 	hinkacade\Db::name('conf')->where('conf_key', $k)->find();
+            if ($row) {
+                	hinkacade\Db::name('conf')->where('conf_key', $k)->update(['conf_value' => $v, 'conf_status' => 1]);
+            } else {
+                	hinkacade\Db::name('conf')->insert([
+                    'conf_key' => $k, 'conf_value' => $v, 'conf_status' => 1, 'conf_sort' => 0, 'conf_content' => '', 'conf_type' => 1
+                ]);
+            }
+        }
+        return jok('已保存盘搜配置' . ($syncN > 0 ? '，并同步 ' . $syncN . ' 条线路地址' : ''));
+    }
+
+    /**
+     * 把所选盘搜线路的地址一键改成当前配置的盘搜地址
+     */
+    public function panportApply()
+    {
+        $error = $this->access();
+        if ($error) {
+            return $error;
+        }
+        $id = (int)input('id', 0);
+        $base = trim((string)input('panport_base_url', ''));
+        if ($id <= 0 || $base === '') {
+            return jerr('请先选择线路并填写盘搜地址');
         }
         $base = rtrim($base, '/');
         if (!preg_match('#^https?://#i', $base)) {
             $base = 'http://' . $base;
         }
-
-        $conf = [
-            'panport_base_url' => $base,
-            'panport_fallback_key' => $fallback,
-            'panport_transfer_key' => $transfer,
-        ];
-        foreach ($conf as $k => $v) {
-            $row = \think\facade\Db::name('conf')->where('conf_key', $k)->find();
-            if ($row) {
-                \think\facade\Db::name('conf')->where('conf_key', $k)->update(['conf_value' => $v, 'conf_status' => 1]);
-            } else {
-                \think\facade\Db::name('conf')->insert([
-                    'conf_key' => $k, 'conf_value' => $v, 'conf_status' => 1, 'conf_sort' => 0, 'conf_content' => ''
-                ]);
-            }
+        $row = 	hinkacade\Db::name('api_list')->where('id', $id)->find();
+        if (empty($row)) {
+            return jerr('所选线路不存在');
         }
-
-        $lines = \think\facade\Db::name('api_list')->where('type', 'api')->select()->toArray();
-        $n = 0;
-        foreach ($lines as $l) {
-            if (strpos((string)$l['url'], '/openapi/search') === false) {
-                continue;
-            }
-            $headers = json_decode((string)$l['headers'], true);
-            if (!is_array($headers)) {
-                $headers = [];
-            }
-            if ($fallback !== '') {
-                $headers['X-API-Key'] = $fallback;
-            }
-            \think\facade\Db::name('api_list')->where('id', $l['id'])->update([
-                'url' => $base . '/openapi/search',
-                'headers' => json_encode($headers, JSON_UNESCAPED_UNICODE),
-                'update_time' => time(),
-            ]);
-            $n++;
-        }
-        return jok('已保存，并同步更新 ' . $n . ' 条线路');
+        	hinkacade\Db::name('api_list')->where('id', $id)->update([
+            'url' => $base . '/openapi/search',
+            'update_time' => time(),
+        ]);
+        return jok('已把线路【' . $row['name'] . '】改为 ' . $base . '/openapi/search');
     }
 
     /**
@@ -662,10 +730,27 @@ class Source extends QfShop
                 //载入文件
                 $objExcel = $PHPReader->load($file_name);
                 $excel_array = $objExcel->getSheet(0)->toArray();
-                $headers = array_shift($excel_array);  //删除第一个数组(标题行);
+                // 智能判断第一行是否为表头：含字段关键词则当表头删除，否则保留为数据
+                $firstRow = isset($excel_array[0]) ? $excel_array[0] : [];
+                $isHeader = false;
+                $headerKeywords = ['资源名称','名称','名字','title','资源地址','链接','地址','url','资源分类','分类','category','备注','description','日期','时间','date','挂载网盘','网盘','类型','is_type'];
+                foreach ($firstRow as $cell) {
+                    $cell = trim((string)$cell);
+                    if ($cell !== '' && in_array($cell, $headerKeywords, true)) {
+                        $isHeader = true;
+                        break;
+                    }
+                }
+                if ($isHeader) {
+                    $headers = array_shift($excel_array);
+                } else {
+                    $headers = [];
+                }
                 $data = [];
                 $i = 0;
+                $preview = [];
                 $existing_data = [];
+                $dupCount = 0;
 
                 // 分类名称 -> 分类ID
                 $catMap = [];
@@ -720,12 +805,13 @@ class Source extends QfShop
 
                     $url = $getVal('url');
                     $title = $getVal('title');
+                    $is_multi = ($url !== '' && strpos($url, "\n") !== false);
 
                     // 没按列名取到时，退化为按位置扫描 URL
                     if ($url === '') {
                         for ($index = 0; $index < count($v); $index++) {
                             if (isset($v[$index]) && preg_match('/https?:\/\/[^\s]+/', (string)$v[$index], $matches)) {
-                                $url = trim($matches[0]);
+                                $url = trim((string)$v[$index]);
                                 $urlCol = $index;
                                 break;
                             }
@@ -774,13 +860,24 @@ class Source extends QfShop
                         $create_time = $ts;
                     }
 
-                    $key = $title . '_' . $is_type;
+                    // 清理 Excel / CSV 导出的回车占位符（_x000D_ 等），并重算是否多行合集
+                    $title = str_replace(array('_x000D_', '_x000d_'), '', $title);
+                    $description = str_replace(array('_x000D_', '_x000d_', '_x000A_', '_x000a_'), "\n", $description);
+                    $url = str_replace(array('_x000D_', '_x000d_'), '', $url);
+                    $url = str_replace(array('_x000A_', '_x000a_'), "\n", $url);
+                    $is_multi = ($url !== '' && strpos($url, "\n") !== false);
+
+                    $key = $title . '_' . (int)$is_type;
 
                     // 先检查内存缓存的 existing_data，避免重复插入
                     if (!isset($existing_data[$key])) {
                         $data[$k]['title'] = $title;
                         $data[$k]['url'] = $url;
-                        $data[$k]["is_type"] = $is_type;
+                        $data[$k]["is_type"] = $is_multi ? 6 : $is_type;
+                        $data[$k]['is_pure'] = $is_multi ? 0 : 1;
+                        if (count($preview) < 500) {
+                            $preview[] = ['title' => $title, 'url' => $url, 'is_type' => $is_multi ? 6 : (int)$is_type];
+                        }
                         $data[$k]['source_category_id'] = $source_category_id;
                         $data[$k]['description'] = $description;
                         $data[$k]['update_time'] = time();
@@ -789,15 +886,26 @@ class Source extends QfShop
                         // 将新插入的记录加入缓存，防止后续重复处理
                         $existing_data[$key] = true;
                         $i++;
+                    } else {
+                        $dupCount++;
                     }
                 }
 
+                // 预检模式（dry=1）：只解析、不写库，先让用户确认
+                if (input('dry')) {
+                    return jok('解析完成：可导入 ' . $i . ' 条，重复 ' . $dupCount . ' 条', [
+                        'dry' => 1,
+                        'list' => $preview,
+                        'total' => $i,
+                        'dup' => $dupCount,
+                    ]);
+                }
 
                 $this->model->insertAll($data);
                 if ($i == 0) {
                     return jok('无可导入的资源，请检查表格格式');
                 }
-                return jok('导入成功' . $i . '个资源');
+                return jok('导入成功' . $i . '个资源', ['list' => $preview, 'total' => $i]);
             } catch (ValidateException $e) {
                 return jerr($e->getMessage());
             }

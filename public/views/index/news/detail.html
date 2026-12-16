@@ -104,7 +104,7 @@
                     {/notempty}
                     <div class="btns">
                         <div class="btn"
-                            @click.stop="copyText($event,'{$detail.title|trim}','{$detail.url}','{$detail.code}')"><i
+                            @click.stop="copyText($event,'{$detail.title|trim}')" data-url="{$detail.url}" data-code="{$detail.code}"><i
                                 class="iconfont icon-fenxiang1"></i>复制分享</div>
                         <a class="btn btnCol" href="javascript:;" onclick="linkBtn()"><i
                                 class="iconfont icon-yun_o"></i>立即访问</a>

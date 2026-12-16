@@ -170,10 +170,15 @@ class QuarkPlugin
         $title = empty($value['title']) ? preg_replace('/^\d+\./', '', $res['data']['title']) : $value['title'];
         $source_category_id = $value['source_category_id'] ?? $this->source_category_id;
 
+        $saveUrl = $res['data']['share_url'];
+        if (isset($value['pure']) && (int)$value['pure'] == 0 && !empty($value['raw_link'])) {
+            // 多串：保存完整原始内容（文字+链接全部保留），便于后台查看与编辑
+            $saveUrl = $value['raw_link'];
+        }
         $data = [
             "title" => $title,
-            "url" => $res['data']['share_url'],
-            "is_type" => determineIsType($res['data']['share_url']),
+            "url" => $saveUrl,
+            "is_type" => (isset($value['pure']) && (int)$value['pure'] == 0) ? 6 : determineIsType($res['data']['share_url']),
             "code" => $res['data']['code'] ?? $value['code'] ?? '',
             "source_category_id" => $source_category_id,
             "is_pure" => isset($value['pure']) ? (int)$value['pure'] : 1,

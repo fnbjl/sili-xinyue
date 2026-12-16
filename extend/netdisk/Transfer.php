@@ -144,6 +144,7 @@ class Transfer
             $line = \think\facade\Db::name('api_list')
                 ->where('status', 1)
                 ->where('pantype', 0)
+                ->where('url', 'like', '%/openapi/%')
                 ->order('weight desc')
                 ->find();
             if (empty($line)) {

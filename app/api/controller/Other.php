@@ -616,6 +616,11 @@ protected function resolveTransferShares($items, $baseUrl, $headerArr)
         if ($id === '') {
             return null;
         }
+        // 盘搜转存开关：关闭时直接返回 null，让调用方回落本地转存
+        $__usePp = \think\facade\Db::table('qf_conf')->where('conf_key', 'transfer_use_panport')->value('conf_value');
+        if ((string)$__usePp === '0') {
+            return null;
+        }
         $cacheKey = 'ppshare_' . md5($id);
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey)['url'] ?? null;
@@ -669,7 +674,7 @@ protected function resolveTransferShares($items, $baseUrl, $headerArr)
         // 2) 没直接给链接就轮询任务
         if (!$shareUrl && !empty($d['data']['task_id'])) {
             $taskId = $d['data']['task_id'];
-            $deadline = microtime(true) + 20.0;
+            $deadline = microtime(true) + 8.0;
             while (microtime(true) < $deadline) {
                 usleep(200000);
                 $q = curlHelper($baseUrl . '/openapi/transfer/' . $taskId, 'GET', null, $headerArr, []);
@@ -1471,16 +1476,31 @@ protected function resolveTransferShares($items, $baseUrl, $headerArr)
             'stoken' => input('stoken', ''),
         ];
         $rid = trim((string)input('id', ''));
-        if ($rid !== '') {
-            // 只有在没有原始链接时才走盘搜转存
+        // 转存顺序：xinyue=心悦优先，panport=盘搜优先（后台「资源接口配置」可切换）
+        $__order = (string)\think\facade\Db::table('qf_conf')->where('conf_key', 'transfer_order')->value('conf_value');
+        if ($__order !== 'panport') {
+            $__order = 'xinyue';
+        }
+        $ppPending = false; // 本地转存失败后是否还要交给盘搜兜底
+
+        if ($rid !== '' && empty($value['url'])) {
+            // 没有原始链接，只能靠盘搜转存
             $ppLink = $this->transferById($rid);
             if (!empty($ppLink)) {
                 return jok('临时资源获取成功', ['title' => $value['title'], 'url' => $ppLink]);
             }
-            if (empty($value['url'])) {
-                return jerr('该资源链接已失效，已被自动过滤，请换一条试试');
+            return jerr('该资源链接已失效，已被自动过滤，请换一条试试');
+        }
+
+        if ($rid !== '' && $__order === 'panport') {
+            // 盘搜优先：先让盘搜转，失败再走本地
+            $ppLink = $this->transferById($rid);
+            if (!empty($ppLink)) {
+                return jok('临时资源获取成功', ['title' => $value['title'], 'url' => $ppLink]);
             }
-            // 有原始链接时继续往下走：用心悦自己的账号兜底转存
+        } elseif ($rid !== '') {
+            // 心悦优先：先本地转存，失败后再用盘搜兜底
+            $ppPending = true;
         }
         $value['url'] = decryptObject($value['url']);
 
@@ -1525,6 +1545,12 @@ protected function resolveTransferShares($items, $baseUrl, $headerArr)
         // 设置处理状态为正在处理
         Cache::set($keys . '_processing', true, 60); // 锁定60秒
 
+        // 心悦（本地）转存开关：关闭后不再用本站网盘账号兜底
+        $__useXy = \think\facade\Db::table('qf_conf')->where('conf_key', 'transfer_use_xinyue')->value('conf_value');
+        if ((string)$__useXy === '0') {
+            return jerr('本站转存已关闭，请在「资源接口配置」中开启心悦转存');
+        }
+
         $datas = [];
         $num_total = 1;
         $num_success = 0;
@@ -1533,6 +1559,15 @@ protected function resolveTransferShares($items, $baseUrl, $headerArr)
         Cache::delete($keys . '_processing'); // 解锁
 
         if ($res['code'] !== 200) {
+            // 心悦优先模式下，本地失败再交给盘搜兜底
+            if ($ppPending) {
+                $ppLink = $this->transferById($rid);
+                if (!empty($ppLink)) {
+                    $result = ['title' => $value['title'], 'url' => $ppLink];
+                    Cache::set($keys, $result, 60);
+                    return jok('临时资源获取成功', $result);
+                }
+            }
             return jerr($this->friendlyError($res['message']));
         } else {
             $result['title'] = $res['data']['title'];

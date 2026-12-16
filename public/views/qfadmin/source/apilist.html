@@ -28,6 +28,71 @@
         </el-form>
     </el-card>
 
+    <el-card shadow="never" style="margin-bottom:12px;">
+        <div slot="header" style="padding:0;">
+            <b style="font-size:14px;">盘搜服务配置</b>
+            <span style="color:#909399;font-size:12px;margin-left:10px;">
+                盘搜服务与下面的搜索线路分开管理，两个开关分别控制前台是否走对应来源
+            </span>
+        </div>
+        <el-form label-width="130px" size="small">
+            <el-row :gutter="20">
+                <el-col :span="12">
+                    <el-form-item label="启用盘搜搜索">
+                        <el-switch v-model="panport.usePanport" active-text="开" inactive-text="关"></el-switch>
+                        <span style="margin-left:10px;color:#909399;">关闭后前台不再请求盘搜线路</span>
+                    </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                    <el-form-item label="启用站内搜索">
+                        <el-switch v-model="panport.useXinyue" active-text="开" inactive-text="关"></el-switch>
+                        <span style="margin-left:10px;color:#909399;">关闭后不再走心悦自己的 api/search 线路</span>
+                    </el-form-item>
+                </el-col>
+            </el-row>
+
+            <el-form-item label="选择盘搜线路">
+                <el-select v-model="panport.pickId" placeholder="从现有线路里选一条" style="width:460px;" clearable>
+                    <el-option v-for="l in panport.lines" :key="l.id" :label="l.name + ' — ' + l.url" :value="l.id"></el-option>
+                </el-select>
+                <el-button size="small" style="margin-left:10px;" @click="applyPanportUrl">一键改到该线路</el-button>
+                <div style="color:#909399;line-height:1.7;">
+                    选中线路后点「一键改到该线路」，会把下面的盘搜服务地址写入这条线路的地址
+                </div>
+            </el-form-item>
+
+            <el-form-item label="盘搜服务地址">
+                <el-input v-model="panport.baseUrl" placeholder="http://43.226.44.95:8080" style="width:460px;"></el-input>
+                <div style="color:#909399;">盘搜根地址，保存时会同步成该地址下的 /openapi/search</div>
+            </el-form-item>
+
+            <el-form-item label="转存密钥">
+                <el-input v-model="panport.transferKey" placeholder="sk-ptc-..." style="width:460px;"></el-input>
+                <div style="color:#909399;">点「获取资源」时调用 /openapi/transfer 换真实分享链接，填错会导致获取全部失败</div>
+            </el-form-item>
+
+            <el-form-item label="直返兜底密钥">
+                <el-input v-model="panport.fallbackKey" placeholder="sk-ptc-..." style="width:460px;"></el-input>
+                <div style="color:#909399;">搜索线路请求盘搜时带的 X-API-Key，保存后写进线路请求头</div>
+            </el-form-item>
+
+            <el-form-item label="通知 Webhook">
+                <el-input v-model="panport.webhook" placeholder="https://..." style="width:460px;"></el-input>
+                <div style="color:#909399;">网盘账号失效时推送到这个地址，留空不推送</div>
+            </el-form-item>
+
+            <el-form-item label="移动云盘 Cookie">
+                <el-input type="textarea" :rows="2" v-model="panport.mobileCookie" style="width:460px;"></el-input>
+                <div style="color:#909399;">移动云盘（139）登录 cookie，账号检测与兜底转存用</div>
+            </el-form-item>
+
+            <el-form-item>
+                <el-button type="primary" @click="savePanport">保存盘搜配置</el-button>
+                <el-button @click="loadPanport">重新读取</el-button>
+            </el-form-item>
+        </el-form>
+    </el-card>
+
     <el-form :inline="true">
         <el-form-item>
             <el-button icon="el-icon-plus" size="small" @click="clickAdd" plain>添加</el-button>
@@ -365,6 +430,7 @@
             el: '#app',
             data() {
                 this.getList();
+                this.loadPanport();
                 this.getPanport();
                 return {
                     panport: {
@@ -378,6 +444,17 @@
                     loading: true,
                     dataList: [],
                     selectList: [],
+                    panport: {
+                        usePanport: true,
+                        useXinyue: true,
+                        baseUrl: '',
+                        transferKey: '',
+                        fallbackKey: '',
+                        webhook: '',
+                        mobileCookie: '',
+                        pickId: '',
+                        lines: []
+                    },
                     formAdd: {
                     },
                     formEdit: {
@@ -531,6 +608,82 @@
                             that.$message.error('服务器内部错误');
                         });
 
+                },
+                loadPanport() {
+                    var that = this;
+                    axios.post('/admin/source/panportConfig', Object.assign({}, PostBase))
+                        .then(function (response) {
+                            if (response.data.code == CODE_SUCCESS) {
+                                var d = response.data.data || {};
+                                var c = d.conf || {};
+                                that.panport.usePanport = String(c.search_use_panport) !== '0';
+                                that.panport.useXinyue = String(c.search_use_xinyue) !== '0';
+                                that.panport.baseUrl = c.panport_base_url || '';
+                                that.panport.transferKey = c.panport_transfer_key || '';
+                                that.panport.fallbackKey = c.panport_fallback_key || '';
+                                that.panport.webhook = c.notify_webhook || '';
+                                that.panport.mobileCookie = c.mobile_cookie || '';
+                                that.panport.lines = d.lines || [];
+                            } else {
+                                that.$message.error(response.data.message);
+                            }
+                        })
+                        .catch(function (error) {
+                            that.$message.error('服务器内部错误');
+                        });
+                },
+                savePanport() {
+                    var that = this;
+                    axios.post('/admin/source/panportSave', Object.assign({}, PostBase, {
+                        panport_base_url: that.panport.baseUrl,
+                        panport_transfer_key: that.panport.transferKey,
+                        panport_fallback_key: that.panport.fallbackKey,
+                        notify_webhook: that.panport.webhook,
+                        mobile_cookie: that.panport.mobileCookie,
+                        search_use_panport: that.panport.usePanport ? 1 : 0,
+                        search_use_xinyue: that.panport.useXinyue ? 1 : 0
+                    })).then(function (response) {
+                        if (response.data.code == CODE_SUCCESS) {
+                            that.$message({
+                                message: response.data.message,
+                                type: 'success'
+                            });
+                            that.getList();
+                            that.loadPanport();
+                        } else {
+                            that.$message.error(response.data.message);
+                        }
+                    }).catch(function (error) {
+                        that.$message.error('服务器内部错误');
+                    });
+                },
+                applyPanportUrl() {
+                    var that = this;
+                    if (!that.panport.pickId) {
+                        that.$message.error('请先选择一条盘搜线路');
+                        return;
+                    }
+                    if (!that.panport.baseUrl) {
+                        that.$message.error('请先填写盘搜服务地址');
+                        return;
+                    }
+                    axios.post('/admin/source/panportApply', Object.assign({}, PostBase, {
+                        id: that.panport.pickId,
+                        panport_base_url: that.panport.baseUrl
+                    })).then(function (response) {
+                        if (response.data.code == CODE_SUCCESS) {
+                            that.$message({
+                                message: response.data.message,
+                                type: 'success'
+                            });
+                            that.getList();
+                            that.loadPanport();
+                        } else {
+                            that.$message.error(response.data.message);
+                        }
+                    }).catch(function (error) {
+                        that.$message.error('服务器内部错误');
+                    });
                 },
                 getList() {
                     var that = this;

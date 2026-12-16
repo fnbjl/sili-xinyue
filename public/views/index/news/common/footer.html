@@ -66,14 +66,10 @@
                 if (!__kw) {
                     return showMessage('请输入你要搜索的内容~', 'error');
                 }
-                const currentUrl = window.location.href;
                 const targetUrl = `/s/${encodeURIComponent(__kw)}.html`;
             try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { }
-                if (currentUrl.includes('/s/') || currentUrl.includes('/d/')) {
-                    window.location.href = targetUrl;
-                } else {
-                    window.open(targetUrl, '_blank');
-                }
+                try { sessionStorage.setItem('qtrigger', '1') } catch (e) { }
+                window.location.href = targetUrl;
             };
             
             // 保存按钮点击事件
@@ -114,6 +110,14 @@
             
             const copyText = async(event,title,url,code) => {
                 event.preventDefault();
+                // 从 data- 属性读取 url、code（多串内容不直接进 JS 表达式，避免模板编译错误）
+                if (!url || !code) {
+                    var __el = event.target.closest('[data-url]');
+                    if (__el) {
+                        if (!url) url = __el.dataset.url || '';
+                        if (!code) code = __el.dataset.code || '';
+                    }
+                }
                 var text = '标题：'+title+'\n链接：'+url
                 if (code) text += `\n提取码：${code}`;
                 text += `\n由【${'{$config.app_name}'}${window.location.hostname}】提供网盘分享链接`;

@@ -46,7 +46,11 @@
         </el-table-column>
         <el-table-column prop="source_category_id_name" label="资源分类">
         </el-table-column>
-        <el-table-column prop="url" label="资源地址" align="center">
+        <el-table-column label="资源地址" align="center">
+            <template slot-scope="scope">
+                <span v-if="scope.row.is_pure == 0">多条链接（{{ (scope.row.url.split('\n').filter(function(s){return s.trim();})).length }}条）</span>
+                <span v-else>{{ scope.row.url }}</span>
+            </template>
         </el-table-column>
         <el-table-column prop="description" label="备注" show-overflow-tooltip>
         </el-table-column>
@@ -95,7 +99,7 @@
                 <el-input size="medium" autocomplete="off" placeholder="请输入资源名称" v-model="formAdd.title"></el-input>
             </el-form-item>
             <el-form-item prop="url" label="资源地址" :label-width="formLabelWidth">
-                <el-input size="medium" autocomplete="off" placeholder="请输入资源地址" v-model="formAdd.url"></el-input>
+                <el-input type="textarea" :rows="6" size="medium" autocomplete="off" placeholder="请输入资源地址（多串用换行分隔）" v-model="formAdd.url"></el-input>
             </el-form-item>
             <el-form-item label="关键词搜索" :label-width="formLabelWidth">
                 <el-input type="textarea" :rows="5" size="medium" autocomplete="off" placeholder="一行一个名称" v-model="formAdd.description"></el-input>
@@ -123,7 +127,7 @@
                 <el-input size="medium" autocomplete="off" placeholder="请输入资源名称" v-model="formEdit.title"></el-input>
             </el-form-item>
             <el-form-item prop="url" label="资源地址" :label-width="formLabelWidth">
-                <el-input size="medium" autocomplete="off" placeholder="请输入资源地址" v-model="formEdit.url"></el-input>
+                <el-input type="textarea" :rows="6" size="medium" autocomplete="off" placeholder="请输入资源地址（多串用换行分隔）" v-model="formEdit.url"></el-input>
             </el-form-item>
             <el-form-item label="关键词搜索" :label-width="formLabelWidth">
                 <el-input type="textarea" :rows="5" size="medium" autocomplete="off" placeholder="一行一个名称" v-model="formEdit.description"></el-input>
@@ -164,6 +168,12 @@
                 <span style="color: #999;">请使用xlsx格式，第一列资源名称 第二列资源地址</span>
             </el-form-item>
         </el-form>
+        <div v-if="importPreviewList.length" style="padding: 0 90px 10px;">
+            <div style="color: #666; margin-bottom: 6px;">导入前三条预览：</div>
+            <div v-for="(p, i) in importPreviewList" :key="i" style="margin-bottom: 4px;">
+                <span style="color: #2b5cff; cursor: pointer;" @click="previewTableItem(p)">{{ i + 1 }}. {{ p.title }} - {{ p.url }}</span>
+            </div>
+        </div>
         <div slot="footer" class="dialog-footer">
             <el-button type="primary" @click="ImportPost()">提交</el-button>
         </div>
@@ -206,6 +216,14 @@ https://pan.baidu.com/s/xxxxxx?pwd=xxxx"
                   show-word-limit
                 >
                 </el-input>
+            </el-form-item>
+            <el-form-item v-if="Batchform.type && batchImportPreviewList.length" label="前三条预览" label-width="70px">
+                <div style="width:100%;">
+                    <div v-for="(p, i) in batchImportPreviewList" :key="i" style="margin-bottom:6px;cursor:pointer;color:#2b5cff;" @click="batchPreviewItem(p)">
+                        {{ i + 1 }}. {{ p.name }}（{{ p.links.length }}条链接）
+                    </div>
+                    <div style="color:#999;font-size:12px;">点击上方条目可预览详情</div>
+                </div>
             </el-form-item>
             
   
@@ -306,12 +324,40 @@ https://pan.baidu.com/s/xxxxxx?pwd=xxxx"
                     
                     dialogBatch: false,
                     Batchform: {},
+                importPreviewList: [],
                     selectRows: [],
                     dialogBatchEdit: false,
                     BatchEditform: {},
                 }
             },
             computed: {
+                batchImportPreviewList() {
+                    var urls = (this.Batchform && this.Batchform.urls) || '';
+                    if (!urls) return [];
+                    var lines = urls.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+                    var groups = [];
+                    var cur = null;
+                    for (var i = 0; i < lines.length; i++) {
+                        var line = lines[i];
+                        var isName = false;
+                        if (line.indexOf('\t') >= 0) {
+                            var parts = line.split('\t');
+                            if (cur) { cur.cell += (cur.cell ? '\n' : '') + parts.slice(1).join('\t'); groups.push(cur); }
+                            cur = { name: parts[0].trim(), cell: parts.slice(1).join('\t') };
+                            isName = true;
+                        } else if (/^[^【].*$/.test(line) && !/https?:\/\//i.test(line)) {
+                            if (cur) groups.push(cur);
+                            cur = { name: line, cell: '' };
+                            isName = true;
+                        }
+                        if (!isName && cur) { cur.cell += (cur.cell ? '\n' : '') + line; }
+                    }
+                    if (cur) groups.push(cur);
+                    return groups.slice(0, 3).map(function (g) {
+                        var links = (g.cell || '').split('\n').filter(function (s) { return /https?:\/\//i.test(s); });
+                        return { name: g.name, cell: g.cell, links: links };
+                    });
+                },
                 batchPreviewList() {
                     var form = this.BatchEditform || {};
                     var list = (this.selectRows || []).slice(0, 5);
@@ -581,15 +627,21 @@ https://pan.baidu.com/s/xxxxxx?pwd=xxxx"
                 handleAvatarSuccess(res, file) {
                     if (res.code == 200) {
                         this.getList();
+                        this.importPreviewList = (res.data && res.data.length) ? res.data : [];
                         this.$message({
                             message: res.message,
                             type: 'success'
                         });
-                        this.dialogImport = false;
                     } else {
                         this.$message.error(res.message);
                     }
                     this.$refs.ImportUpload.clearFiles();
+                },
+                previewTableItem(item) {
+                    this.$alert('<div style="line-height:1.8;">' +
+                        '<div><b>资源名称：</b>' + (item.title || '') + '</div>' +
+                        '<div><b>资源地址：</b><br><span style="word-break:break-all;">' + (item.url || '') + '</span></div>' +
+                        '</div>', '资源预览', { dangerouslyUseHTMLString: true });
                 },
                 ImportPost(){
                     this.Importform = Object.assign(this.Importform, PostBase)
@@ -602,6 +654,15 @@ https://pan.baidu.com/s/xxxxxx?pwd=xxxx"
                 ImportBatch() {
                     this.Batchform = {}
                     this.dialogBatch = true
+                },
+                batchPreviewItem(item) {
+                    var links = item.links || [];
+                    var linksHtml = links.map(function (u) { return '<div style="word-break:break-all;">' + u + '</div>'; }).join('');
+                    this.$alert('<div style="line-height:1.8;">' +
+                        '<div><b>资源名称：</b>' + item.name + '</div>' +
+                        '<div><b>链接数量：</b>' + links.length + ' 条</div>' +
+                        (linksHtml ? '<div><b>资源链接：</b><br>' + linksHtml + '</div>' : '') +
+                        '</div>', '资源预览', { dangerouslyUseHTMLString: true });
                 },
                 BatchPost(){
                     var that = this;
