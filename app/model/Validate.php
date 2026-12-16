@@ -17,7 +17,7 @@ class Validate
     //构造方法初始化
     public function __construct()
     {
-        $this->font = dirname(__DIR__, 2) . '/public/static/admin/css/fonts/code.ttc';
+        $this->font = $_SERVER['DOCUMENT_ROOT'] . '/static/admin/css/fonts/code.ttc';
     }
 
     //生成随机码
