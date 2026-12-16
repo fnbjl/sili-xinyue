@@ -128,7 +128,14 @@ abstract class QfShop
 
                 $node = $this->nodeModel->where(['node_module' => $this->module, 'node_controller' => strtolower($this->controller), 'node_action' => $this->action])->find();
                 if (!$node) {
-                    $node = ['node_id' => 0, 'node_pid' => 0];
+                    $node = [
+                        'node_id' => 0,
+                        'node_pid' => 0,
+                        'node_title' => '系统管理',
+                        'node_module' => $this->module,
+                        'node_controller' => strtolower($this->controller),
+                        'node_action' => $this->action,
+                    ];
                 }
                 View::assign('node', $node);
 
