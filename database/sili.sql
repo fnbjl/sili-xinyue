@@ -1,0 +1,542 @@
+-- MySQL dump 10.13  Distrib 8.4.13, for Linux (x86_64)
+--
+-- Host: localhost    Database: sili
+-- ------------------------------------------------------
+-- Server version	8.4.13-0ubuntu0.26.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Table structure for table `qf_access`
+--
+
+DROP TABLE IF EXISTS `qf_access`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_access` (
+  `access_id` int NOT NULL AUTO_INCREMENT,
+  `access_admin` int NOT NULL DEFAULT '0' COMMENT '用户ID',
+  `access_token` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT 'AccessToken',
+  `access_plat` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'all' COMMENT '登录平台',
+  `access_ip` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT 'IP',
+  `access_status` int NOT NULL DEFAULT '0' COMMENT '状态',
+  `access_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `access_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`access_id`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='授权信息表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_access`
+--
+
+LOCK TABLES `qf_access` WRITE;
+/*!40000 ALTER TABLE `qf_access` DISABLE KEYS */;
+INSERT INTO `qf_access` VALUES (1,1,'dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b0062699999dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b00626','admin','104.22.21.13',0,1797421659,1797422737);
+/*!40000 ALTER TABLE `qf_access` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_admin`
+--
+
+DROP TABLE IF EXISTS `qf_admin`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_admin` (
+  `admin_id` int NOT NULL AUTO_INCREMENT COMMENT 'UID',
+  `admin_account` varchar(64) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '帐号',
+  `admin_password` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '密码',
+  `admin_salt` varchar(4) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '密码盐',
+  `admin_name` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '用户昵称',
+  `admin_idcard` varchar(18) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '身份证',
+  `admin_truename` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '真实姓名',
+  `admin_email` varchar(64) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '邮箱',
+  `admin_money` decimal(9,2) NOT NULL DEFAULT '0.00' COMMENT '余额',
+  `admin_group` int NOT NULL DEFAULT '0' COMMENT '用户组',
+  `admin_ipreg` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '注册IP',
+  `admin_status` int NOT NULL DEFAULT '0' COMMENT '1被禁用',
+  `admin_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `admin_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`admin_id`) USING BTREE,
+  KEY `admin_group` (`admin_group`) USING BTREE,
+  KEY `admin_name` (`admin_name`) USING BTREE,
+  KEY `admin_password` (`admin_password`) USING BTREE,
+  KEY `admin_account` (`admin_account`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='用户表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_admin`
+--
+
+LOCK TABLES `qf_admin` WRITE;
+/*!40000 ALTER TABLE `qf_admin` DISABLE KEYS */;
+INSERT INTO `qf_admin` VALUES (1,'admin','07e9db563319d5f8721a47cd17ee67d39bb7d3f2','1234','管理员','','','',0.00,1,'127.0.0.1',0,1797419800,1797422737);
+/*!40000 ALTER TABLE `qf_admin` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_api_list`
+--
+
+DROP TABLE IF EXISTS `qf_api_list`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_api_list` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `name` varchar(100) NOT NULL COMMENT '线路名称',
+  `type` varchar(20) NOT NULL DEFAULT 'api' COMMENT '接口类型：api（接口）、html（网页）、tg（TG频道）',
+  `pantype` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0 夸克  2百度',
+  `url` varchar(255) DEFAULT NULL COMMENT '请求地址或入口URL',
+  `method` varchar(10) DEFAULT 'GET' COMMENT '请求方式：GET/POST，仅用于api/html类型',
+  `fixed_params` text COMMENT '固定请求参数（JSON格式）',
+  `headers` text COMMENT '请求头信息（JSON格式）',
+  `field_map` text COMMENT '返回字段映射（JSON格式）',
+  `count` int DEFAULT '0' COMMENT '最多取多少个资源',
+  `html_item` varchar(255) DEFAULT NULL,
+  `html_title` varchar(255) DEFAULT NULL,
+  `html_url` varchar(255) DEFAULT NULL,
+  `html_type` tinyint DEFAULT '0',
+  `html_url2` varchar(255) DEFAULT NULL,
+  `weight` int DEFAULT '0' COMMENT '权重，数值越大优先级越高',
+  `status` tinyint(1) DEFAULT '1' COMMENT '是否启用：1启用，0禁用',
+  `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `update_time` int NOT NULL DEFAULT '0' COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='多线路接口配置表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_api_list`
+--
+
+LOCK TABLES `qf_api_list` WRITE;
+/*!40000 ALTER TABLE `qf_api_list` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_api_list` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_attach`
+--
+
+DROP TABLE IF EXISTS `qf_attach`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_attach` (
+  `attach_id` int NOT NULL AUTO_INCREMENT,
+  `attach_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '文件名',
+  `attach_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '路径',
+  `attach_type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '类型',
+  `attach_size` int NOT NULL DEFAULT '0' COMMENT '大小',
+  `attach_admin` int NOT NULL DEFAULT '0' COMMENT '用户',
+  `attach_status` int NOT NULL DEFAULT '0' COMMENT '状态',
+  `attach_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `attach_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`attach_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='附件表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_attach`
+--
+
+LOCK TABLES `qf_attach` WRITE;
+/*!40000 ALTER TABLE `qf_attach` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_attach` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_auth`
+--
+
+DROP TABLE IF EXISTS `qf_auth`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_auth` (
+  `auth_id` bigint NOT NULL AUTO_INCREMENT COMMENT '权限ID',
+  `auth_group` int NOT NULL DEFAULT '0' COMMENT '权限管理组',
+  `auth_node` int NOT NULL DEFAULT '0' COMMENT '功能ID',
+  `auth_status` int NOT NULL DEFAULT '0' COMMENT '1被禁用',
+  `auth_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `auth_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`auth_id`) USING BTREE,
+  KEY `role_group` (`auth_group`) USING BTREE,
+  KEY `role_auth` (`auth_node`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='权限表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_auth`
+--
+
+LOCK TABLES `qf_auth` WRITE;
+/*!40000 ALTER TABLE `qf_auth` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_auth` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_conf`
+--
+
+DROP TABLE IF EXISTS `qf_conf`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_conf` (
+  `conf_id` int NOT NULL AUTO_INCREMENT,
+  `conf_key` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '参数名',
+  `conf_value` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci COMMENT '参数值',
+  `conf_title` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT '' COMMENT '参数名称',
+  `conf_desc` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT '' COMMENT '参数描述',
+  `conf_int` int NOT NULL DEFAULT '0' COMMENT '参数到期',
+  `conf_spec` int NOT NULL DEFAULT '0' COMMENT '文本类型',
+  `conf_content` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '单选多选等文本类型的数据集',
+  `conf_type` int NOT NULL DEFAULT '0' COMMENT '配置分类 ',
+  `conf_status` int NOT NULL DEFAULT '0' COMMENT '显示隐藏 0是隐藏',
+  `conf_sort` int NOT NULL DEFAULT '0' COMMENT '排序',
+  `conf_system` int NOT NULL DEFAULT '0' COMMENT '1为系统参数，请勿删除',
+  `conf_createtime` int NOT NULL DEFAULT '0',
+  `conf_updatetime` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`conf_id`) USING BTREE,
+  KEY `conf_key` (`conf_key`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='配置表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_conf`
+--
+
+LOCK TABLES `qf_conf` WRITE;
+/*!40000 ALTER TABLE `qf_conf` DISABLE KEYS */;
+INSERT INTO `qf_conf` VALUES (1,'app_name','','网站名称','',0,0,NULL,0,1,99,1,0,1725411498),(2,'upload_max_file','4097152','最大文件上传限制','',0,0,NULL,2,1,0,1,0,1617352067),(3,'upload_file_type','csv,xlsx','允许文件上传类型','',0,0,NULL,2,1,0,1,0,1617351959),(4,'upload_max_image','2097152','最大图片上传限制','',0,0,NULL,2,1,0,1,0,1617351961),(5,'upload_image_type','jpg,png,gif,jpeg,bmp','允许上传图片类型','',0,0,NULL,2,1,0,1,0,1617351964),(21,'logo','','网站LOGO','方形LOGO，最佳显示尺寸为80*80像素',0,4,NULL,0,1,93,1,1711636952,1725006864),(22,'quark_cookie','','夸克Cookie','',0,0,NULL,4,1,0,1,1712114435,1712114652),(23,'qcode','','群二维码','前台加入群聊开关；有图显示按钮，无图不显示',0,4,NULL,3,1,80,1,1712451616,1725326400),(24,'app_description','','SEO描述','',0,1,NULL,9,1,996,1,1712451778,1725411481),(25,'quark_banned','失效,年会员,空间容量,微信,微信群,全网资源,影视资源,扫码,最新资源,公众号,IMG_,资源汇总,緑铯粢源,.url,网盘推广,大额优惠券,资源文档,dy8.xyz,妙妙屋,资源合集,kkdm','广告词','出现这些词的资源，转存时删除；格式如：影视资源,年会员',0,1,NULL,4,1,999,1,1714035639,1723795683),(26,'Authorization','','阿里Authorization','此版本用不着',0,0,NULL,4,1,0,1,1722010465,1722010465),(27,'mp4_online','0','在线观看资源','此版本用不着',0,2,'开启=>1\n关闭=>0',4,1,0,1,1723014926,1723014926),(28,'search_type','1','搜索模式','精准搜索：只有查包含关键词的；模糊搜索：关键词顺序可乱但必须都包含；分词搜索：只要满足其中一个字就会搜索到',0,2,'精准搜索=>0\n模糊搜索=>1\n分词搜索=>2',1,1,0,1,1724493746,1724494058),(29,'app_keywords','','SEO关键词','网站关键词，有利于对整站的SEO优化',0,1,NULL,9,1,998,1,1725006403,1725411476),(30,'app_title','','SEO标题','',0,0,NULL,9,1,999,1,1725006679,1725325013),(31,'app_subname','','网站宣传语','免费分享百万级网盘资源，致力打造顶尖网盘搜索引擎，让您畅享资源无忧！',0,0,NULL,0,1,94,1,1725006792,1725006869),(32,'home_bg','','大图背景','',0,4,'',3,1,75,1,1725007588,1725007613),(33,'home_background',NULL,'背景颜色','默认：#fafafa',0,7,NULL,3,1,74,1,1725007770,1725027349),(34,'footer_dec','','底部介绍','示例：声明：本站是网盘索引系统,所有内容均来自互联网所提供的公开引用资源，未提供资源上传、存储服务。',0,1,NULL,0,1,90,1,1725025185,1725325534),(35,'footer_copyright','','底部版权','示例：© 2024 XX搜剧 Powered by <a href=\"https://www.XXXXX.com/\" target=\"_blank\">XX导航</a>',0,1,NULL,0,1,89,1,1725025262,1725325624),(36,'home_color',NULL,'文字颜色','默认文字颜色：#000000',0,7,NULL,3,1,73,1,1725027432,1725027445),(37,'home_theme',NULL,'主题色','默认：#1e80ff',0,7,NULL,3,1,72,1,1725027499,1725027504),(38,'other_background',NULL,'其它元素背景','搜索框及其它元素北背景色 默认：#ffffff',0,7,NULL,3,1,71,1,1725028468,1725028478),(39,'ranking_type','0','显示模式','',0,2,'无图模式=>0\n有图模式=>1',3,1,79,1,1725159933,1725160022),(40,'ranking_num','10','排行榜数量','下次更新生效；排行榜数据每12个小时更新一次；右上角清除缓存立即生效',0,0,NULL,3,1,78,1,1725160003,1725171288),(41,'home_css','','自定义CSS','直接写css样式就行',0,1,NULL,3,1,70,1,1725324697,1725324697),(42,'seo_statistics','','统计代码','直接填写统计代码即可，如51LA： <script charset=\"UTF-8\" id=\"XXXXX\" src=\"//sdk.51.la/js-sdk-pro.min.js\"></script> 	<script>LA.init({id:\"XXXXX\",ck:\"XXXX\",hashMode:true})</script>',0,1,NULL,9,1,995,1,1725325341,1725411486),(43,'app_icon','','网站icon','',0,4,NULL,0,1,92,1,1725326071,1725326071),(44,'app_demand','0','提交需求','前台是否开启此功能 ；  默认开启',0,2,'开启=>0\n关闭=>1',3,1,81,1,1725326640,1725326707),(45,'app_links','','顶部其他外链','一行一个外链(a标签)：<a href=\"https://www.XXXXX.com/\" target=\"_blank\">更多资源</a>',0,1,NULL,3,1,80,1,1725326838,1725326838),(46,'app_name_hide','0','隐藏网站名称','默认显示：logo包含文字的可以隐藏网站名称',0,2,'显示=>0\n隐藏=>1',0,1,98,1,1725411632,1725411763),(47,'ranking_m_num','6','移动端限制数量','释：移动端最多显示数量',0,0,NULL,3,1,77,1,1725412329,1725412329),(48,'search_tips','','未搜索提示词','为空时默认：未找到，可换个关键词尝试哦~',0,0,NULL,1,1,0,1,1726108804,1726108804),(49,'search_bg','','未搜索提示图','',0,4,NULL,1,1,0,1,1726108851,1726108851),(50,'home_new','1','最新列表','仅无图模式有效',0,2,'开启=>0\n关闭=>1',3,1,79,1,1726299605,1726299605),(51,'home_new_img','','最新图标','',0,4,NULL,3,1,79,1,1726302688,1726302688),(52,'is_quan','0','全网搜','',0,2,'关闭=>0\n开启=>1',1,1,1,1,1729928547,1729928547),(53,'baidu_cookie','','百度Cookie','',0,0,NULL,4,1,89,1,1743145595,1743145595),(54,'quark_file','','夸克默认转存目录','',0,0,NULL,4,1,98,1,1743145595,1743145595),(55,'quark_file_time','','夸克临时资源目录','',0,0,NULL,4,1,97,1,1743145595,1743145595),(56,'baidu_file','','百度默认转存目录','',0,0,NULL,4,1,88,1,1743145595,1743145595),(57,'baidu_file_time','','百度临时资源目录','',0,0,NULL,4,1,87,1,1743145595,1743145595),(58,'ali_file','','阿里默认转存目录','',0,0,NULL,4,1,78,1,1743145595,1743145595),(59,'ali_file_time','','阿里临时资源目录','',0,0,NULL,4,1,77,1,1743145595,1743145595),(60,'uc_cookie','','UcCookie','',0,0,NULL,4,1,69,1,1743145595,1743145595),(61,'uc_file','','UC默认转存目录','',0,0,NULL,4,1,68,1,1743145595,1743145595),(62,'uc_file_time','','UC临时资源目录','',0,0,NULL,4,1,67,1,1743145595,1743145595),(63,'xunlei_cookie','','迅雷Cookie','',0,0,NULL,4,1,59,1,1743149794,1743149794),(64,'xunlei_file','','迅雷默认转存目录','',0,0,NULL,4,1,58,1,1743149819,1743149819),(65,'xunlei_file_time','','迅雷临时资源目录','',0,0,NULL,4,1,57,1,1743149860,1743149860),(66,'api_key','','接口api_key','个别接口需要此参数方可调用',0,0,NULL,1,1,0,1,1743154753,1743154753),(67,'pc_type','0','PC端访问方式','跳转：直接通过链接访问；扫码：提示用户用手机扫码访问',0,2,'跳转+扫码=>0\n仅跳转=>1\n仅扫码=>2',3,1,90,1,1744861402,1744861423),(68,'is_quan_type','0','全网搜模式','第三方直链: 直接展示第三方接口的资源',0,2,'转存分享=>0\n第三方直链=>1',1,1,1,1,1744882575,1744882612),(69,'is_quan_zc','1','检测资源','开启后全网搜将会过滤失效的资源；仅支持夸克',0,2,'开启=>1\n关闭=>0',1,1,1,1,1744882765,1744882765),(70,'ban_keywords','','关键词屏蔽','屏蔽搜索关键词，如：庆余年,凡人修仙传',0,1,NULL,1,1,1,1,1755842460,1755842580);
+/*!40000 ALTER TABLE `qf_conf` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_days`
+--
+
+DROP TABLE IF EXISTS `qf_days`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_days` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `fid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '',
+  `time` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_days`
+--
+
+LOCK TABLES `qf_days` WRITE;
+/*!40000 ALTER TABLE `qf_days` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_days` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_feedback`
+--
+
+DROP TABLE IF EXISTS `qf_feedback`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_feedback` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `content` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL,
+  `create_time` int NOT NULL DEFAULT '0',
+  `update_time` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_feedback`
+--
+
+LOCK TABLES `qf_feedback` WRITE;
+/*!40000 ALTER TABLE `qf_feedback` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_feedback` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_group`
+--
+
+DROP TABLE IF EXISTS `qf_group`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_group` (
+  `group_id` int NOT NULL AUTO_INCREMENT,
+  `group_name` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '管理组名称',
+  `group_desc` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '管理组描述',
+  `group_status` int NOT NULL DEFAULT '0' COMMENT '1被禁用',
+  `group_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `group_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`group_id`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='管理组表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_group`
+--
+
+LOCK TABLES `qf_group` WRITE;
+/*!40000 ALTER TABLE `qf_group` DISABLE KEYS */;
+INSERT INTO `qf_group` VALUES (1,'超级管理员','不允许删除',0,0,1575903468);
+/*!40000 ALTER TABLE `qf_group` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_log`
+--
+
+DROP TABLE IF EXISTS `qf_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_log` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `ip` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `domain` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `update_time` int NOT NULL DEFAULT '0',
+  `create_time` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_log`
+--
+
+LOCK TABLES `qf_log` WRITE;
+/*!40000 ALTER TABLE `qf_log` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_log` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_node`
+--
+
+DROP TABLE IF EXISTS `qf_node`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_node` (
+  `node_id` int NOT NULL AUTO_INCREMENT COMMENT '功能ID',
+  `node_title` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '功能名称',
+  `node_desc` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '功能描述',
+  `node_module` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT 'api' COMMENT '模块',
+  `node_controller` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '控制器',
+  `node_action` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT '方法',
+  `node_pid` int NOT NULL DEFAULT '0' COMMENT '父ID',
+  `node_order` int NOT NULL DEFAULT '0' COMMENT '排序ID',
+  `node_show` int NOT NULL DEFAULT '1' COMMENT '1显示到菜单',
+  `node_icon` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '图标',
+  `node_extend` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci COMMENT '扩展数据',
+  `node_status` int NOT NULL DEFAULT '0' COMMENT '1被禁用',
+  `node_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `node_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`node_id`) USING BTREE,
+  KEY `auth_pid` (`node_pid`) USING BTREE,
+  KEY `node_module` (`node_module`) USING BTREE,
+  KEY `node_controller` (`node_controller`) USING BTREE,
+  KEY `node_action` (`node_action`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=120 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='功能节点表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_node`
+--
+
+LOCK TABLES `qf_node` WRITE;
+/*!40000 ALTER TABLE `qf_node` DISABLE KEYS */;
+INSERT INTO `qf_node` VALUES (1,'概况','','qfadmin','index','index',0,999,1,'el-icon-house',NULL,0,0,1620874188),(2,'运营人员','','qfadmin','','',3,0,1,'el-icon-user',NULL,0,0,1618302083),(3,'系统','','qfadmin','','',0,0,1,'el-icon-data-board',NULL,0,0,1618301765),(4,'配置','','qfadmin','','',0,0,1,'el-icon-setting',NULL,0,1617269862,1712241481),(100,'管理员列表','','qfadmin','admin','index',2,0,1,'el-icon-user','',0,0,1618794624),(101,'用户组管理','','qfadmin','group','index',2,0,1,'',NULL,0,0,1617246287),(102,'参数配置','','qfadmin','conf','index',4,5,1,'el-icon-set-up','',0,0,1617350626),(104,'菜单管理','','qfadmin','node','index',4,6,1,'el-icon-s-operation','',0,0,1617350880),(105,'附件管理','','qfadmin','attach','index',4,4,1,'el-icon-connection','',0,0,1617345521),(106,'清理数据','','qfadmin','system','clean',0,0,0,'','',0,0,1712241480),(107,'基础设置','','qfadmin','conf','base',3,5,1,'el-icon-s-operation','',0,0,1617773467),(108,'资源','','qfadmin','','',0,1,1,'el-icon-files',NULL,0,1622538526,1711117979),(109,'资源管理','','qfadmin','source','index',108,10,1,'el-icon-folder-opened',NULL,0,1622538567,1726190121),(112,'账号管理','','qfadmin','source','deposit',108,1,1,'el-icon-crop',NULL,0,1712112542,1726195575),(113,'资源日志','','qfadmin','source','log',108,8,1,'el-icon-discover',NULL,0,1712208103,1726195583),(114,'用户需求','','qfadmin','source','feedback',108,1,1,'el-icon-edit',NULL,0,1712230638,1712230717),(118,'分类管理','','qfadmin','source','category',108,9,1,'el-icon-s-operation',NULL,0,1716363477,1726190129),(119,'接口配置','','qfadmin','source','apilist',108,1,1,'el-icon-link',NULL,0,1747119102,1747119102);
+/*!40000 ALTER TABLE `qf_node` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_source`
+--
+
+DROP TABLE IF EXISTS `qf_source`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_source` (
+  `source_id` int NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '资源名称',
+  `url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '资源地址',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '目前用于副标题 搜索',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '内容',
+  `page_views` int NOT NULL DEFAULT '0' COMMENT '浏览量',
+  `is_time` int NOT NULL DEFAULT '0' COMMENT '0正常 1临时文件',
+  `is_user` tinyint NOT NULL DEFAULT '0' COMMENT '状态 0=后台添加 1=用户添加',
+  `fid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '夸克标识',
+  `is_type` int NOT NULL DEFAULT '0' COMMENT '0夸克网盘 1阿里网盘 2百度网盘 3UC网盘 4迅雷网盘',
+  `code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '提取码',
+  `source_category_id` int NOT NULL DEFAULT '0' COMMENT '分类ID',
+  `vod_content` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '资源介绍',
+  `vod_pic` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '资源图片',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态 0=禁用 1=启用',
+  `is_delete` tinyint NOT NULL DEFAULT '0' COMMENT '是否删除 0=正常 1=软删除',
+  `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`source_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='会议管理表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_source`
+--
+
+LOCK TABLES `qf_source` WRITE;
+/*!40000 ALTER TABLE `qf_source` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_source` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_source_category`
+--
+
+DROP TABLE IF EXISTS `qf_source_category`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_source_category` (
+  `source_category_id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '分类名称',
+  `image` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `sort` int NOT NULL DEFAULT '0' COMMENT '排序',
+  `status` int NOT NULL DEFAULT '0' COMMENT '状态',
+  `is_sys` int NOT NULL DEFAULT '0' COMMENT '1时不能删除',
+  `is_update` int NOT NULL DEFAULT '1' COMMENT '0不更新 1更新',
+  `is_type` int NOT NULL DEFAULT '0' COMMENT '0网络, 1本地',
+  `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`source_category_id`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='文章分类表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_source_category`
+--
+
+LOCK TABLES `qf_source_category` WRITE;
+/*!40000 ALTER TABLE `qf_source_category` DISABLE KEYS */;
+INSERT INTO `qf_source_category` VALUES (1,'短剧','',999,0,1,1,0,1725114376,1726299215),(2,'电影','',998,0,1,1,0,1725114387,1726303157),(3,'电视剧','',997,0,1,1,0,1725114393,1726303158),(4,'动漫','',996,0,1,1,0,1725114400,1726303159),(5,'综艺','',995,0,1,1,0,1725114408,1726303160);
+/*!40000 ALTER TABLE `qf_source_category` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_source_log`
+--
+
+DROP TABLE IF EXISTS `qf_source_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_source_log` (
+  `source_log_id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '' COMMENT '转存任务名称',
+  `total_num` int NOT NULL DEFAULT '0' COMMENT '转存总数',
+  `new_num` int NOT NULL DEFAULT '0' COMMENT '新增数',
+  `update_num` int NOT NULL DEFAULT '0' COMMENT '更新数(更新资源地址)',
+  `skip_num` int NOT NULL DEFAULT '0' COMMENT '重复跳过数',
+  `fail_num` int NOT NULL DEFAULT '0' COMMENT '失败数',
+  `fail_dec` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL COMMENT '失败原因',
+  `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  `end_time` int NOT NULL DEFAULT '0' COMMENT '结束时间',
+  PRIMARY KEY (`source_log_id`) USING BTREE
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_source_log`
+--
+
+LOCK TABLES `qf_source_log` WRITE;
+/*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',1797422730,1797422730,1797422730);
+/*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_token`
+--
+
+DROP TABLE IF EXISTS `qf_token`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_token` (
+  `token_id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL DEFAULT '0' COMMENT '用户ID',
+  `token` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT 'AccessToken',
+  `token_expires` int NOT NULL DEFAULT '0' COMMENT '授权码过期时间',
+  `platform` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'all' COMMENT '来源终端',
+  `ip` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '登录IP',
+  `create_time` int NOT NULL DEFAULT '0' COMMENT '登录时间',
+  PRIMARY KEY (`token_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='授权信息表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_token`
+--
+
+LOCK TABLES `qf_token` WRITE;
+/*!40000 ALTER TABLE `qf_token` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_token` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `qf_user`
+--
+
+DROP TABLE IF EXISTS `qf_user`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_user` (
+  `user_id` int NOT NULL AUTO_INCREMENT COMMENT 'UID',
+  `openid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '微信openid',
+  `nickname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '用户昵称',
+  `head_pic` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '头像',
+  `sex` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=保密 1=男 2=女',
+  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '0=禁用 1=启用',
+  `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
+  `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
+  PRIMARY KEY (`user_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='微信用户表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_user`
+--
+
+LOCK TABLES `qf_user` WRITE;
+/*!40000 ALTER TABLE `qf_user` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_user` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping routines for database 'sili'
+--
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-12-16 15:18:50
