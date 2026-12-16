@@ -13,7 +13,6 @@
 namespace think;
 
 // 检测PHP环境
-if(version_compare(PHP_VERSION,'7.2.0','<') || version_compare(PHP_VERSION,'7.4.0','>=')) die('require PHP 7.2/7.3, current: '.PHP_VERSION);
 
 // 检测是否是新安装
 if(file_exists("./install") && !file_exists("./install/install.lock")){
