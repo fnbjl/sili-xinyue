@@ -1069,6 +1069,12 @@ class Source extends QfShop
         ], JSON_UNESCAPED_UNICODE);
         $__logId = (int) $__logModel->addLog($__logName, $__count, $__payload);
 
+        // 常驻 worker 保活（容器内无 cron，这里兜底拉起；worker 内部有单实例锁）
+        try {
+            \util\WorkerKeeper::ensure($__type == 2 ? 'transfer' : 'import');
+        } catch (\Throwable $e) {
+        }
+
         // 任务已入库，由常驻 CLI worker（script/transfer_worker.php，cron 保活）接手
         // 转存（type=2）单线程串行，直接导入（type=1）独立 worker 并行，都不受 php-fpm 100 秒限制
         $__ahead = 0;
@@ -1117,6 +1123,11 @@ class Source extends QfShop
             'rows'  => [],
         ], JSON_UNESCAPED_UNICODE);
         $__logId = (int) $__logModel->addLog('按分类全量转存', 0, $__payload);
+
+        try {
+            \util\WorkerKeeper::ensure('transfer');
+        } catch (\Throwable $e) {
+        }
 
         return jok('已提交任务，后台开始处理', [
             'source_log_id' => $__logId,

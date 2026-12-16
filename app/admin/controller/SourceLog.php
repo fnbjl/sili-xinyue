@@ -32,6 +32,11 @@ class SourceLog extends QfShop
         if ($error) {
             return $error;
         }
+        // 兜底保活后台任务 worker（容器内无 cron）
+        try {
+            \util\WorkerKeeper::ensureAll();
+        } catch (\Throwable $e) {
+        }
         //从请求中获取筛选数据的数组
         $map = $this->getDataFilterFromRequest();
         //默认按资源日志主键倒序

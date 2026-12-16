@@ -97,6 +97,12 @@ class Index extends QfShop
         } catch (\Throwable $e) {
         }
 
+        // 兜底保活后台导入/转存 worker（容器内无 cron，worker 有单实例锁）
+        try {
+            \util\WorkerKeeper::ensureAll();
+        } catch (\Throwable $e) {
+        }
+
         View::assign('newList', $newList);
         View::assign('hotList', $hotList);
         View::assign('config', $config);
