@@ -34,8 +34,8 @@ class SourceLog extends QfShop
         }
         //从请求中获取筛选数据的数组
         $map = $this->getDataFilterFromRequest();
-        //从请求中获取排序方式
-        $order = $this->getorderfromRequest();
+        //默认按资源日志主键倒序
+        $order = 'source_log_id desc';
         //设置Model中的 per_page
         $this->setGetListPerPage();
         //查询数据
