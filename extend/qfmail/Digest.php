@@ -1,0 +1,150 @@
+<?php
+
+namespace qfmail;
+
+use think\facade\Db;
+
+/**
+ * 资源需求每日汇总邮件
+ * 每天 SEND_HOUR 点之后，把此前未发送过的需求汇总成一封邮件发出
+ */
+class Digest
+{
+    // 每天几点之后发送（24 小时制）
+    const SEND_HOUR = 8;
+
+    /**
+     * 读取 .env 中的邮件配置
+     */
+    public static function config()
+    {
+        return [
+            'host'      => (string) env('MAIL_HOST', ''),
+            'port'      => (int) env('MAIL_PORT', 465),
+            'user'      => (string) env('MAIL_USER', ''),
+            'pass'      => (string) env('MAIL_PASS', ''),
+            'secure'    => (string) env('MAIL_SECURE', 'ssl'),
+            'from_name' => (string) env('MAIL_FROM_NAME', '心悦搜索'),
+            'to'        => (string) env('MAIL_TO', ''),
+        ];
+    }
+
+    public static function enabled()
+    {
+        $cfg = self::config();
+        return !empty($cfg['host']) && !empty($cfg['user']) && !empty($cfg['pass']) && !empty($cfg['to']);
+    }
+
+    protected static function stateFile()
+    {
+        $dir = runtime_path() . 'mail';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        return $dir . DIRECTORY_SEPARATOR . 'digest_state.json';
+    }
+
+    /**
+     * 触发一次检查，命中发送时间点则发汇总邮件
+     *
+     * @param bool $force 忽略时间点限制，强制发送（调试用）
+     * @return bool|null true=已发送 false=无需发送/失败 null=未配置
+     */
+    public static function run($force = false)
+    {
+        if (!self::enabled()) {
+            return null;
+        }
+        $cfg        = self::config();
+        $todayPoint = strtotime(date('Y-m-d') . ' 00:00:00') + self::SEND_HOUR * 3600;
+        if (!$force && time() < $todayPoint) {
+            return false;
+        }
+
+        $file = self::stateFile();
+        $fp   = @fopen($file, 'c+');
+        if (!$fp) {
+            return false;
+        }
+        if (!flock($fp, LOCK_EX)) {
+            fclose($fp);
+            return false;
+        }
+
+        $raw   = stream_get_contents($fp);
+        $state = json_decode((string) $raw, true);
+        if (!is_array($state)) {
+            $state = ['last_id' => 0, 'last_sent' => 0];
+        }
+        if (!$force && intval($state['last_sent']) >= $todayPoint) {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            return false;
+        }
+
+        $result = false;
+        try {
+            $rows = Db::name('feedback')
+                ->where('id', '>', intval($state['last_id']))
+                ->order('id', 'asc')
+                ->select()
+                ->toArray();
+        } catch (\Throwable $e) {
+            $rows = [];
+        }
+
+        if (!empty($rows)) {
+            $result = self::send($cfg, $rows);
+            if ($result) {
+                $last          = end($rows);
+                $state['last_id'] = intval($last['id']);
+            }
+        }
+
+        $state['last_sent'] = time();
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($state));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+
+        return $result;
+    }
+
+    /**
+     * 组装并发送汇总邮件
+     */
+    protected static function send(array $cfg, array $rows)
+    {
+        $title = date('Y-m-d') . ' 共收到 ' . count($rows) . ' 条资源需求';
+        $html  = '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;font-size:14px;color:#222;line-height:1.7">';
+        $html .= '<p style="font-size:16px;font-weight:600;margin:0 0 12px">资源需求汇总 · ' . date('Y-m-d') . '</p>';
+        $html .= '<table cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;border:1px solid #e5e5e5;font-size:13px">';
+        $html .= '<thead><tr style="background:#f7f7f7;text-align:left">'
+            . '<th style="border:1px solid #e5e5e5;width:44px">#</th>'
+            . '<th style="border:1px solid #e5e5e5;width:150px">提交时间</th>'
+            . '<th style="border:1px solid #e5e5e5;width:130px">IP</th>'
+            . '<th style="border:1px solid #e5e5e5">需求内容</th>'
+            . '</tr></thead><tbody>';
+        $i = 0;
+        foreach ($rows as $row) {
+            $i++;
+            $time    = !empty($row['create_time']) ? date('Y-m-d H:i:s', intval($row['create_time'])) : '-';
+            $ip      = !empty($row['ip']) ? $row['ip'] : '-';
+            $content = htmlspecialchars((string) $row['content'], ENT_QUOTES, 'UTF-8');
+            $html .= '<tr>'
+                . '<td style="border:1px solid #e5e5e5;color:#888">' . $i . '</td>'
+                . '<td style="border:1px solid #e5e5e5">' . $time . '</td>'
+                . '<td style="border:1px solid #e5e5e5;color:#666">' . htmlspecialchars($ip, ENT_QUOTES, 'UTF-8') . '</td>'
+                . '<td style="border:1px solid #e5e5e5">' . $content . '</td>'
+                . '</tr>';
+        }
+        $html .= '</tbody></table>';
+        $html .= '<p style="color:#999;font-size:12px;margin-top:12px">此邮件由站点“提交需求”功能自动汇总发出，每天一封。</p>';
+        $html .= '</div>';
+
+        $mailer = new QfMail($cfg);
+        return $mailer->send($cfg['to'], $title, $html);
+    }
+}

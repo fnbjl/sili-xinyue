@@ -71,8 +71,17 @@ class Tool extends QfShop
         if (empty($data['content'])) {
             return jerr("请输入要看的内容");
         }
+        $content = mb_substr(trim((string) $data['content']), 0, 250, 'UTF-8');
         $FeedbackModel = new FeedbackModel();
-        $FeedbackModel->save(['content' => $data['content']]);
+        $FeedbackModel->save([
+            'content' => $content,
+            'ip'      => (string) Request::ip(),
+        ]);
+        // 每天汇总一封邮件通知站长（未配置邮箱时自动跳过，不影响提交）
+        try {
+            \qfmail\Digest::run();
+        } catch (\Throwable $e) {
+        }
         return jok('已反馈');
     }
     

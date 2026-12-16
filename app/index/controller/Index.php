@@ -91,6 +91,12 @@ class Index extends QfShop
 
         $config = config("qfshop");
 
+        // 首页有访问时顺带检查一次需求汇总邮件（每天只发一封，无新需求不发送）
+        try {
+            \qfmail\Digest::run();
+        } catch (\Throwable $e) {
+        }
+
         View::assign('newList', $newList);
         View::assign('hotList', $hotList);
         View::assign('config', $config);
