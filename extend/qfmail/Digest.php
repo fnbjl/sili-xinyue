@@ -118,30 +118,25 @@ class Digest
     protected static function send(array $cfg, array $rows)
     {
         $title = date('Y-m-d') . ' 共收到 ' . count($rows) . ' 条资源需求';
-        $html  = '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;font-size:14px;color:#222;line-height:1.7">';
-        $html .= '<p style="font-size:16px;font-weight:600;margin:0 0 12px">资源需求汇总 · ' . date('Y-m-d') . '</p>';
-        $html .= '<table cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;border:1px solid #e5e5e5;font-size:13px">';
-        $html .= '<thead><tr style="background:#f7f7f7;text-align:left">'
-            . '<th style="border:1px solid #e5e5e5;width:44px">#</th>'
-            . '<th style="border:1px solid #e5e5e5;width:150px">提交时间</th>'
-            . '<th style="border:1px solid #e5e5e5;width:130px">IP</th>'
-            . '<th style="border:1px solid #e5e5e5">需求内容</th>'
-            . '</tr></thead><tbody>';
+        $html  = '<div style="max-width:600px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;font-size:15px;color:#222;line-height:1.75">';
+        $html .= '<p style="font-size:17px;font-weight:600;margin:0 0 4px">资源需求汇总</p>';
+        $html .= '<p style="font-size:13px;color:#999;margin:0 0 16px">' . date('Y-m-d') . ' · 共 ' . count($rows) . ' 条</p>';
         $i = 0;
         foreach ($rows as $row) {
             $i++;
             $time    = !empty($row['create_time']) ? date('Y-m-d H:i:s', intval($row['create_time'])) : '-';
-            $ip      = !empty($row['ip']) ? $row['ip'] : '-';
-            $content = htmlspecialchars((string) $row['content'], ENT_QUOTES, 'UTF-8');
-            $html .= '<tr>'
-                . '<td style="border:1px solid #e5e5e5;color:#888">' . $i . '</td>'
-                . '<td style="border:1px solid #e5e5e5">' . $time . '</td>'
-                . '<td style="border:1px solid #e5e5e5;color:#666">' . htmlspecialchars($ip, ENT_QUOTES, 'UTF-8') . '</td>'
-                . '<td style="border:1px solid #e5e5e5">' . $content . '</td>'
-                . '</tr>';
+            $ip      = !empty($row['ip']) ? (string) $row['ip'] : '-';
+            $content = nl2br(htmlspecialchars((string) $row['content'], ENT_QUOTES, 'UTF-8'));
+            $html .= '<div style="border:1px solid #ebeef5;border-left:3px solid #ff5b8d;border-radius:6px;padding:12px 14px;margin-bottom:12px">';
+            $html .= '<div style="font-size:12px;color:#999;line-height:1.6;margin-bottom:6px">'
+                . '<span style="color:#ff5b8d;font-weight:600">#' . $i . '</span>'
+                . '&nbsp;·&nbsp;' . $time
+                . '<br>IP&nbsp;' . htmlspecialchars($ip, ENT_QUOTES, 'UTF-8')
+                . '</div>';
+            $html .= '<div style="font-size:15px;color:#222;word-break:break-word;overflow-wrap:break-word">' . $content . '</div>';
+            $html .= '</div>';
         }
-        $html .= '</tbody></table>';
-        $html .= '<p style="color:#999;font-size:12px;margin-top:12px">此邮件由站点“提交需求”功能自动汇总发出，每天一封。</p>';
+        $html .= '<p style="color:#bbb;font-size:12px;margin:18px 0 0">此邮件由站点“提交需求”功能自动汇总发出，每天一封。</p>';
         $html .= '</div>';
 
         $mailer = new QfMail($cfg);
