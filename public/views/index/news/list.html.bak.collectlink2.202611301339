@@ -1,0 +1,683 @@
+{include file="news/common/header"}
+</head>
+
+<body>
+    <div class="headBg" style="background-image: url({$config.home_bg});"></div>
+    <div id="app" v-cloak>
+        {include file="news/common/head"}
+        <div class="searchBox searchList">
+            <div class="search">
+                {if condition="$config.is_quan != 1"}
+                <div class="select" @click="selectBtn" v-if="currentSource === 0">
+                    {if condition="$category_id == ''"}全部{/if}
+                    {foreach $category as $key=>$vo }
+                    {if condition='$category_id == $vo.id'}{$vo.name}{/if}
+                    {/foreach}
+                    <i class="iconfont icon-xiala" style="font-size: 3vw"></i>
+                </div>
+                {/if}
+                <input type="text" v-model="keyword" placeholder="输入关键字进行搜索" @keyup.enter="searchBtn"
+                    confirm-type="search" @confirm="searchBtn">
+                <div class="btn" @click="searchBtn">
+                    <i class="iconfont icon-sousuo"></i>
+                </div>
+            </div>
+        </div>
+        <div class="listBox">
+            <div class="screen">
+                {if condition="$config.is_quan != 1"}
+                <div class="fixed" v-if="currentSource === 0">
+                    <h3>筛选</h3>
+                    <div class="box" v-if="currentSource === 0">
+                        <a href="javascript:;" data-cat="0" onclick="filterCat(this)" class="{eq name='category_id' value='' }active{/eq}">全部</a>
+                        {foreach $category as $key=>$vo }
+                        <a href="javascript:;" data-cat="{$vo.id}" onclick="filterCat(this)"
+                            class="{if condition='$category_id == $vo.id'}active{/if}">{$vo.name}</a>
+                        {/foreach}
+                    </div>
+                </div>
+                {/if}
+            </div>
+            <div class="left">
+                {if condition="$config.is_quan == 1"}
+                <div class="source-switch">
+                    <h3>切换搜索源：</h3>
+                    <div class="switch-items">
+                        <a href="javascript:;" onclick="switchSource(0)" :class="{active: currentSource==0, gray: !localHasData}">本地搜</a>
+                        <a href="javascript:;" onclick="switchSource(1)" :class="{active: currentSource==1}">全网搜</a>
+                    </div>
+                </div>
+                <div class="source-switch" v-show="currentSource === 0">
+                    <h3>筛选：</h3>
+                    <div class="switch-items">
+                        <a href="javascript:;" data-cat="0" onclick="filterCat(this)" class="{eq name='category_id' value='' }active{/eq}">全部</a>
+                        {foreach $category as $key=>$vo }
+                        <a href="javascript:;" data-cat="{$vo.id}" onclick="filterCat(this)"
+                            class="{if condition='$category_id == $vo.id'}active{/if}">{$vo.name}</a>
+                        {/foreach}
+                    </div>
+                </div>
+                <div class="source-switch" v-show="currentSource === 1">
+                    <h3>筛选：</h3>
+                    <div class="switch-items">
+                        <a href="javascript:;" onclick="setType(-1)" :class="{active: is_type==-1}">全部</a>
+                        <a href="javascript:;" onclick="setType(0)" :class="{active: is_type==0}">夸克网盘</a>
+                        <a href="javascript:;" onclick="setType(2)" :class="{active: is_type==2}">百度网盘</a>
+                        <a href="javascript:;" onclick="setType(3)" :class="{active: is_type==3}">UC网盘</a>
+                        <a href="javascript:;" onclick="setType(4)" :class="{active: is_type==4}">迅雷云盘</a>
+                        <a href="javascript:;" onclick="setType(5)" :class="{active: is_type==5}">移动云盘</a>
+                    </div>
+                </div>
+                {else /}
+                <h3 v-if="total_result>0">为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{{total_result}}&nbsp;</span>条
+                </h3>
+                <h3 v-else>为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{$list.total_result}&nbsp;</span>条</h3>
+                {/if}
+
+                <div class="box" v-show="currentSource === 0">
+                    {if condition="$list.total_result>0"}
+                    {if condition="$config.is_quan == 1"}
+                    <div class="Qbtn">
+                        <div class="btn">
+                            <p v-if="total_result>0">
+                                为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{{total_result}}&nbsp;</span>条</p>
+                            <p v-else>为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{$list.total_result}&nbsp;</span>条
+                            </p>
+                        </div>
+                    </div>
+                    {/if}
+                    <div class="list">
+                        {foreach $list.items as $key=>$vo }
+                        <div class="item" data-cat="{$vo.source_category_id}">
+                            <a href="javascript:;" onclick="linkBtn(this)" data-index="{$key}" class="title">
+                                {$vo.name|raw}
+                            </a>
+                            <!-- <div class="type cate">分类：{$vo.category.name|default='其它'}</div> -->
+                            <div class="type time">{$vo.times}</div>
+                            <div class="type">
+                                {if condition="$vo.is_type==1"}
+                                <span>来源：阿里云盘</span>
+                                {elseif condition="$vo.is_type==2"/}
+                                <span>来源：百度网盘</span>
+                                {elseif condition="$vo.is_type==3"/}
+                                <span>来源：UC网盘</span>
+                                {elseif condition="$vo.is_type==4"/}
+                                <span>来源：迅雷网盘</span>
+                                {elseif condition="$vo.is_type==5"/}
+                                <span>来源：移动云盘</span>
+                                {else /}
+                                <span>来源：夸克网盘</span>
+                                {/if}
+                                {notempty name="vo.code"}
+                                <span>提取码：<span>{$vo.code}</span></span>
+                                {/notempty}
+                            </div>
+                            <div class="btns">
+                                <div class="btn"
+                                    @click.stop="copyText($event,'{$vo.title|trim}','{$vo.url}','{$vo.code}')"><i
+                                        class="iconfont icon-fenxiang1"></i>复制分享</div>
+                                <a href="/d/{$vo.id}.html" class="btn"><i class="iconfont icon-fangwen"></i>查看详情</a>
+                                <a href="javascript:;" onclick="linkBtn(this)" data-index="{$key}" class="btn">
+                                    <img src="__STATIC__/news/common/static/images/{$vo.is_type}.png" class="icon"
+                                        alt="立即访问" onerror="this.style.display='none'" />
+                                    立即访问
+                                </a>
+                            </div>
+                        </div>
+                        {/foreach}
+                    </div>
+                    <div id="localCatEmpty" style="display:none;padding:30px 0;text-align:center;color:#909399;">
+                        <p style="margin:0 0 12px;" id="localCatEmptyText">本页没有该分类的资源</p>
+                        <a href="javascript:;" onclick="localShowAll()" style="color:#2b5cff;margin-right:18px;">查看全部</a>
+                        <a href="javascript:;" onclick="switchSource(1)" style="color:#2b5cff;">去全网搜看看</a>
+                    </div>
+                    <div class="page">
+                        {notempty name="list.total_result"}
+                        <el-pagination background layout="prev, pager, next" :pager-count="3"
+                            :default-current-page="{$page_no}" :default-page-size="{$page_size}"
+                            :total="{$list.total_result}" @change="changeBtn"></el-pagination>
+                        {/notempty}
+                    </div>
+                    {else /}
+                    {if condition="$blocked == 1"}
+                    <div style="padding-top: 16px;">
+                        <el-alert title="搜索词中包含违规内容，请修改后重试" style="padding: 12px 0; font-weight: bold;" type="error"
+                            center :closable="false">
+                        </el-alert>
+                    </div>
+                    {/if}
+                    <el-empty v-if="currentSource === 0" style="margin-top: 10%;" :image-size="200" image="{$config.search_bg??''}"
+                        description="{$config.search_tips|default='未找到，可换个关键词尝试哦~'}">
+                        {if condition="$config.is_quan == 1"}
+                        <div class="vtips" onclick="switchSource(1)">请尝试切换&nbsp;“<a
+                                href="javascript:;">全网搜</a>”&nbsp;获取资源</div>
+                        {/if}
+                    </el-empty>
+                    {/if}
+                </div>
+
+                <div class="Ebox" v-show="currentSource === 1">
+                    <div class="Qloading" v-if="QLoading && QList.length === 0" style="text-align:center;padding:30px 12px 18px;">
+                        <div class="loader"></div>
+                        <p style="margin:0 0 6px;font-size:15px;color:#333;font-weight:600;">正在全网搜索…</p>
+                        <p style="margin:0;font-size:13px;color:#999;">首次搜索约需 5~10 秒，请稍候，不要关闭页面</p>
+                    </div>
+                    <div v-if="!QLoading && QList.length === 0" style="text-align:center;padding:16px 0 36px;color:#999;font-size:13px;">
+                        <p v-if="freqNotice" style="margin:0 0 6px;color:#e6a23c;font-weight:600;">搜索过于频繁，搜索引擎已临时限流</p>
+                        <p v-if="freqNotice" style="margin:0;">
+                            <span v-if="freqLeft > 0">请在 <b style="color:#e6a23c;">{{ freqLeft }}</b> 秒后再试</span>
+                            <span v-else>现在可以重试：<a href="javascript:;" onclick="retryNow()" style="color:#2b5cff;text-decoration:underline;">立即重试</a></span>
+                        </p>
+                        <p v-else style="margin:0;">该网盘暂无结果</p>
+                    </div>
+                    <div class="Qbtn" v-if="!QLoading && QList.length > 0">
+                        <div class="btn">
+                            <p>为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{{QList.length}}&nbsp;</span>条</p>
+                        </div>
+                    </div>
+                    <div class="list">
+                        <div class="item" v-for="(item,index) in QList" :key="index">
+                            <a href="javascript:;" onclick="getUrlBtn(this)" :data-index="index" class="title">
+                                {{item.title}}
+                            </a>
+                            <div class="type">
+                                <span v-if="item.is_type==1">来源：阿里云盘</span>
+                                <span v-else-if="item.is_type==2">来源：百度网盘</span>
+                                <span v-else-if="item.is_type==3">来源：UC网盘</span>
+                                <span v-else-if="item.is_type==4">来源：迅雷网盘</span>
+                                <span v-else-if="item.is_type==5">来源：移动云盘</span>
+                                <span v-else-if="item.is_type==9">来源：{{ item.ttype || '其他网盘' }}</span>
+                                <span v-else>来源：夸克网盘</span>
+                            <span v-if="item.check === 'ok'" style="color:#e60000;display:inline;margin-right:0;margin-left:0;"> · 有效</span>
+                            <span v-else-if="item.check === 'bad'" style="color:#bbb;display:inline;margin-right:0;margin-left:0;"> · 无效</span>
+                            <span v-else-if="item.check === 'unknown' || item.check === 'uncertain'" style="color:#bbb;display:inline;margin-right:0;margin-left:0;"> · 未校验</span>
+                            <span v-else-if="QLoading" style="color:#bbb;display:inline;margin-right:0;margin-left:0;"> · 加载中</span>
+                            </div>
+                            <div class="btns2" onclick="getUrlBtn(this)" :data-index="index">
+                                获取资源
+                            </div>
+                        </div>
+                    </div>
+
+                    <block v-if="!QLoading && QList.length==0 && currentSource === 0">
+                        {if condition="$blocked == 1"}
+                        <div style="padding-top: 16px;">
+                            <el-alert title="搜索词中包含违规内容，请修改后重试" style="padding: 12px 0; font-weight: bold;" type="error"
+                                center :closable="false">
+                            </el-alert>
+                        </div>
+                        {/if}
+                        <el-empty style="margin-top: 10%;" :image-size="200" image="{$config.search_bg??''}"
+                            description="{$config.search_tips|default='未找到，可换个关键词尝试哦~'}">
+                            {if condition="$config.is_quan == 1"}
+                            <div class="vtips" onclick="switchSource(0)">请尝试切换&nbsp;“<a
+                                    href="javascript:;">本地搜</a>”&nbsp;获取资源</div>
+                            {/if}
+                        </el-empty>
+                    </block>
+                </div>
+            </div>
+            <div class="right">
+                {volist name="hotList" id="vo"}
+                <div class="nav">
+                    {notempty name="vo.image"}
+                    <img src="{$vo.image}" alt="{$vo.name}">
+                    {/notempty}
+                    {$vo.name}
+                </div>
+                <div class="box">
+                    <div class="list">
+                        {volist name="vo.list" id="vos" length="5"}
+                        <a href="/s/{$vos.title}.html" class="item">
+                            <p>
+                                <span>{$key+1}</span>
+                                {$vos.title}
+                            </p>
+                        </a>
+                        {/volist}
+                    </div>
+                </div>
+                {/volist}
+            </div>
+        </div>
+        {include file="news/common/foot"}
+    </div>
+    {include file="news/common/footer"}
+    <script type="text/javascript" charset="utf-8">
+        app.rankList = JSON.parse('<?php echo addslashes(json_encode($rankList, JSON_UNESCAPED_UNICODE)); ?>');
+        for (const item of app.rankList) {
+            axios.get('/api/tool/ranking', {
+                params: {
+                    channel: item.name
+                }
+            })
+        }
+
+        function linkBtn(element) {
+            const index = element.getAttribute('data-index');
+            var jsonData = '<?php echo addslashes(json_encode($list["items"], JSON_UNESCAPED_UNICODE)); ?>';
+            jsonData = jsonData.replace(/[\x00-\x1F\x7F]/g, '');
+            var list = JSON.parse(jsonData);
+            const item = list[index];
+            // 合集（一条资源含多个网盘链接）：弹窗展示，不跳转
+            var __lks = parseLinks(item);
+            if (__lks && __lks.length > 1) {
+                item.__links = __lks;
+                item.showUrl = '';
+                app.dialogUrl = true;
+                showUrlFun(item);
+                return;
+            }
+            // 带提取码：不直接跳转，统一弹出「扫码/资源地址」页面
+            if (item.code) {
+                item.showUrl = withPwd(item.url, item.code);
+                app.dialogUrl = true;
+                showUrlFun(item);
+                return;
+            }
+            if (!isPureUrl(item.url)) {
+                item.showUrl = item.url;
+                app.dialogUrl = true;
+                showUrlFun(item);
+                return;
+            }
+            if (app.pc_type == 1) {
+                safeJump(item.url);
+            } else {
+                item.showUrl = item.url
+                app.dialogUrl = true;
+                showUrlFun(item);
+            }
+        }
+
+        // 链接没带 pwd 时，把提取码拼上去
+        function isPureUrl(u) {
+            return /^https?:\/\/[^\s]+$/.test(String(u || '').trim());
+        }
+        function parseLinks(item) {
+            var l = item ? item.links : null;
+            if (!l) { return null; }
+            if (typeof l === 'string') {
+                try { l = JSON.parse(l); } catch (e) { return null; }
+            }
+            return Array.isArray(l) ? l : null;
+        }
+        function withPwd(url, code) {
+            if (!url) { return url; }
+            if (!code) { return url; }
+            if (url.indexOf('pwd=') > -1) { return url; }
+            return url + (url.indexOf('?') > -1 ? '&' : '?') + 'pwd=' + code;
+        }
+
+        function safeJump(url, target = '_blank') {
+            const a = document.createElement('a');
+            a.href = url;
+            a.rel = 'noreferrer';
+            a.target = target;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function getUrlBtn(element) {
+            const index = element.getAttribute('data-index');
+            const item = app.QList[index];
+            if (!item) return;
+
+            if (item.check === 'bad') {
+                alert('该资源链接已失效，请换一条');
+                return;
+            }
+
+            // 合集：一条资源含多个网盘链接，弹窗展示
+            var __lks = parseLinks(item);
+            if (__lks && __lks.length > 1) {
+                item.__links = __lks;
+                item.showUrl = '';
+                app.dialogUrl = true;
+                showUrlFun(item);
+                return;
+            }
+
+            // 非纯网址（含多余文字）也不直接跳转
+            if (item.url && !isPureUrl(item.url)) {
+                item.showUrl = item.url;
+                app.dialogUrl = true;
+                showUrlFun(item);
+                return;
+            }
+
+            // 带提取码：不直接跳转，改为弹出「扫码/资源地址」页面
+            if (item.code) {
+                item.showUrl = withPwd(item.url, item.code);
+                app.dialogUrl = true;
+                showUrlFun(item);
+                return;
+            }
+
+            if (item.url && item.url.startsWith('http') && isPureUrl(item.url)) {
+                window.location.href = item.url;
+                return;
+            }
+
+            if (item.id) {
+                if (element.dataset.busy === '1') return
+                element.dataset.busy = '1'
+                var oldHtml = element.innerHTML
+                element.innerHTML = '\u83b7\u53d6\u4e2d\u2026'
+                element.style.opacity = '0.7'
+                var __done = function () {
+                    element.dataset.busy = '0'
+                    element.innerHTML = oldHtml
+                    element.style.opacity = ''
+                }
+                app.dialogLoading = true;
+                axios.post('/api/other/save_url', {
+                    id: item.id,
+                    url: encodeURIComponent(item.url || ''),
+                    title: item.title
+                }, { timeout: 60000 }).then(res => {
+                    app.dialogLoading = false;
+                    if (res.data.code == 200) {
+                        item.url = res.data.data.url
+                        item.check = 'ok'
+                        saveQ()
+                        window.location.href = res.data.data.url
+                    } else {
+                        item.check = 'bad'
+                        __done()
+                        alert(res.data.message || '获取失败')
+                    }
+                }).catch(err => {
+                    app.dialogLoading = false
+                    __done()
+                })
+            } else {
+                alert('暂无可用链接')
+            }
+        }
+
+        function showUrlFun(item) {
+            app.dialogItem = item
+            if (item.showUrl) {
+                var canvas = qrcanvas.qrcanvas({
+                    data: item.showUrl,
+                    size: 120
+                });
+                setTimeout(() => {
+                    document.getElementById('qrcode').appendChild(canvas);
+                }, 200);
+            }
+        }
+
+        let fullFetchTimer = null
+        function fetchFullResults() {
+            if (fullFetchTimer) clearTimeout(fullFetchTimer)
+            fullFetchTimer = setTimeout(function () {
+                const params = new URLSearchParams({ title: app.keyword, is_type: app.is_type })
+                axios.get('/api/other/search_full?' + params.toString()).then(res => {
+                    if (!res.data || res.data.code != 200 || !Array.isArray(res.data.data)) return
+                    const seen = {}
+                    app.QList.forEach(function (x) { seen[(x.id || x.title)] = 1 })
+                    res.data.data.forEach(function (it) {
+                        const k = it.id || it.title
+                        if (!k || seen[k]) return
+                        seen[k] = 1
+                        app.QList.push(it)
+                    })
+                }).catch(function () { })
+            }, 1200)
+        }
+
+        function qKey() { return 'qres:' + app.keyword + ':' + app.is_type }
+        function saveQ() {
+            try {
+                sessionStorage.setItem(qKey(), JSON.stringify({ t: Date.now(), list: app.QList }))
+            } catch (e) { }
+        }
+        function isBackForward() {
+            try {
+                const nav = performance.getEntriesByType('navigation')[0]
+                return !!(nav && nav.type === 'back_forward')
+            } catch (e) { return false }
+        }
+        function hasQCache() {
+            try {
+                const raw = sessionStorage.getItem(qKey())
+                if (!raw) return false
+                const obj = JSON.parse(raw)
+                return !!(obj && obj.list && obj.list.length && (Date.now() - obj.t < 30 * 60 * 1000))
+            } catch (e) { return false }
+        }
+        function restoreQ() {
+            try {
+                const raw = sessionStorage.getItem(qKey())
+                if (!raw) return false
+                const obj = JSON.parse(raw)
+                if (!obj || !obj.list || !obj.list.length) return false
+                if (Date.now() - obj.t > 30 * 60 * 1000) return false
+                app.QList = obj.list
+                app.QLoading = false
+                return true
+            } catch (e) { return false }
+        }
+
+        let currentEventSource = null;
+        let freqTimer = null
+        function stopFreq() {
+            if (freqTimer) { clearInterval(freqTimer); freqTimer = null }
+            app.freqLeft = 0
+            app.freqNotice = false
+        }
+        function startFreqCountdown(sec) {
+            if (freqTimer) { clearInterval(freqTimer); freqTimer = null }
+            app.freqLeft = Math.max(1, parseInt(sec) || 1)
+            app.freqNotice = true
+            freqTimer = setInterval(function () {
+                app.freqLeft = Math.max(0, app.freqLeft - 1)
+                if (app.freqLeft <= 0) { clearInterval(freqTimer); freqTimer = null }
+            }, 1000)
+        }
+        // 本地搜：从当前「全部」结果里按分类过滤（不跳转、不重新请求）
+        function filterCat(el) {
+            var cat = el.getAttribute('data-cat') || '0';
+            var wrap = el.parentNode;
+            if (wrap) { wrap.querySelectorAll('a').forEach(function (a) { a.classList.remove('active'); }); }
+            el.classList.add('active');
+            var items = document.querySelectorAll('.listBox .left .box .list .item');
+            var shown = 0;
+            items.forEach(function (it) {
+                var c = it.getAttribute('data-cat') || '0';
+                var ok = (cat === '0' || c === cat);
+                it.style.display = ok ? '' : 'none';
+                if (ok) { shown++; }
+            });
+            var empty = document.getElementById('localCatEmpty');
+            if (empty) {
+                empty.style.display = (items.length > 0 && shown === 0) ? 'block' : 'none';
+                var txt = document.getElementById('localCatEmptyText');
+                if (txt) { txt.textContent = '本页没有「' + el.textContent.trim() + '」分类的资源'; }
+            }
+        }
+        function localShowAll() {
+            document.querySelectorAll('.listBox .left .box .list .item').forEach(function (it) { it.style.display = ''; });
+            var empty = document.getElementById('localCatEmpty');
+            if (empty) { empty.style.display = 'none'; }
+            var wrap = document.querySelector('.listBox .left .source-switch .switch-items');
+            if (wrap) {
+                wrap.querySelectorAll('a').forEach(function (a) { a.classList.remove('active'); });
+                var all = wrap.querySelector('a[data-cat="0"]');
+                if (all) { all.classList.add('active'); }
+            }
+        }
+        function retryNow() {
+            const ck = app.keyword + ':' + app.is_type
+            try { delete qCache[ck]; delete qLast[ck] } catch (e) { }
+            stopFreq()
+            app.QList = []
+            if (currentEventSource) { currentEventSource.close(); currentEventSource = null }
+            switchSource(1)
+        }
+        const qCache = {};   // keyword:type -> {t, list}
+        const qLast = {};    // keyword:type -> request timestamp
+        const allStore = { kw: '', list: [] }
+        function sortDisplay(arr) {
+            var __rank = { 0: 0, 2: 1, 3: 2, 4: 3, 5: 4 }
+            return arr.slice().sort(function (a, b) {
+                var d = (a.check === 'bad' ? 1 : 0) - (b.check === 'bad' ? 1 : 0)
+                if (d !== 0) { return d }
+                return (__rank[a.is_type] == null ? 9 : __rank[a.is_type]) - (__rank[b.is_type] == null ? 9 : __rank[b.is_type])
+            })
+        }
+        function applyAllFilter(type) {
+            var list = allStore.list
+            if (type == -1) {
+                app.QList = list.slice()
+            } else {
+                app.QList = list.filter(function (x) { return String(x.is_type) === String(type) })
+            }
+            app.QList = sortDisplay(app.QList)
+            try { qCache[app.keyword + ':' + type] = { t: Date.now(), list: app.QList.slice() } } catch (e) { }
+        }
+        function setType(type) {
+            app.selectBtn()
+            if (type == app.is_type) return
+            app.is_type = type;
+            try { sessionStorage.setItem('qtype', type) } catch (e) { }
+            stopFreq()
+            if (allStore.kw === app.keyword && allStore.list.length) {
+                if (currentEventSource) { currentEventSource.close(); currentEventSource = null }
+                app.QLoading = false
+                applyAllFilter(type)
+                return
+            }
+            app.QLoading = false
+            app.QList = []
+            switchSource(1)
+        }
+        var __localHasData = ('{$list.total_result}' == '0' ? 0 : 1)
+        app.localHasData = (__localHasData == 1)
+        function switchSource(source) {
+            app.currentSource = source;
+            if (app.currentSource == 0 && __localHasData == 0 && !'{$blocked}') {
+                switchSource(1)
+                return
+            }
+            if (app.currentSource == 1) {
+                if (app.QLoading || app.QList.length > 0) return
+                if (isBackForward() && restoreQ()) return
+                const __ck = app.keyword + ':' + app.is_type;
+                if (qCache[__ck] && Date.now() - qCache[__ck].t < 60000) {
+                    app.QList = qCache[__ck].list.slice();
+                    if (String(app.is_type) === '-1') { allStore.kw = app.keyword; allStore.list = app.QList.slice() }
+                    app.QLoading = false;
+                    stopFreq();
+                    return;
+                }
+                if (qLast[__ck] && Date.now() - qLast[__ck] < 5000) {
+                    startFreqCountdown(Math.ceil((5000 - (Date.now() - qLast[__ck])) / 1000));
+                    app.QLoading = false;
+                    return;
+                }
+                qLast[__ck] = Date.now();
+
+                stopFreq();
+                if (String(app.is_type) === '-1') { allStore.kw = app.keyword; allStore.list = [] }
+                app.QLoading = true
+                app.QList = []
+
+                // 创建新的 EventSource 连接前，确保关闭旧的连接
+                if (currentEventSource) {
+                    currentEventSource.close();
+                }
+
+                // 创建 EventSource 连接
+                const params = new URLSearchParams({
+                    title: app.keyword,
+                    is_type: app.is_type
+                })
+                currentEventSource = new EventSource(`/api/other/web_search?${params.toString()}`)
+
+                // 监听消息
+                currentEventSource.onmessage = function (event) {
+                    if (event.data.includes('[DONE]')) {
+                        currentEventSource.close()
+                        currentEventSource = null
+                        app.QLoading = false
+                        try { if (!app.freqNotice) { qCache[app.keyword + ':' + app.is_type] = { t: Date.now(), list: app.QList.slice() } } } catch (e) { }
+                        // sort once: bad items go to bottom
+                        try {
+                            var __arr = sortDisplay(app.QList)
+                            app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__arr))
+                        } catch (e) { }
+                        return
+                    }
+
+                    try {
+                        const data = JSON.parse(event.data)
+                        if (data && data.__notice === 'freq') {
+                            startFreqCountdown((data && data.retry) ? data.retry : 5)
+                            app.QLoading = false
+                            return
+                        }
+                        if (data && data.is_check && data.id) {
+                            const idx = app.QList.findIndex(function (x) { return x.id === data.id })
+                            if (idx >= 0) {
+                                const merged = Object.assign({}, app.QList[idx], { check: data.check })
+                                app.QList.splice(idx, 1, merged)
+                            }
+                            if (allStore.kw === app.keyword) {
+                                const ai = allStore.list.findIndex(function (x) { return x.id === data.id })
+                                if (ai >= 0) {
+                                    allStore.list[ai] = Object.assign({}, allStore.list[ai], { check: data.check })
+                                }
+                            }
+                            if (app.is_type == -1) {
+                                clearTimeout(window.__chkTimer)
+                                window.__chkTimer = setTimeout(function () {
+                                    try {
+                                        var __arr2 = sortDisplay(app.QList)
+                                        app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__arr2))
+                                    } catch (e) { }
+                                }, 600)
+                            }
+                        } else {
+                            if (app.freqNotice) { stopFreq() }
+                            app.QList.push(data)
+                            if (app.is_type == -1) {
+                                var __rank = { 0: 0, 2: 1, 3: 2, 4: 3 }
+                                var __sorted = app.QList.slice().sort(function (a, b) {
+                                    return (__rank[a.is_type] == null ? 9 : __rank[a.is_type]) - (__rank[b.is_type] == null ? 9 : __rank[b.is_type])
+                                })
+                                app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__sorted))
+                                allStore.list.push(data)
+                            }
+                            try { qCache[app.keyword + ':' + app.is_type] = { t: Date.now(), list: app.QList.slice() } } catch (e) { }
+                        }
+                        saveQ()
+                    } catch (e) {
+                        console.error('解析数据失败:', e)
+                    }
+                }
+
+                // 错误处理
+                currentEventSource.onerror = function (error) {
+                    console.error('SSE 连接错误:', error)
+                    currentEventSource.close()
+                    currentEventSource = null
+                    app.QLoading = false
+                }
+            }
+        }
+
+        var __savedType = null
+        try { __savedType = sessionStorage.getItem('qtype') } catch (e) { }
+        app.is_type = -1; try { sessionStorage.setItem('qtype', -1) } catch (e) { }
+        if (!isBackForward()) { try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { } }
+        if ('{$config.is_quan}' == 1 && !'{$blocked}' && __localHasData == 0) {
+            switchSource(1)
+        }
+    </script>
+</body>
+
+</html>
