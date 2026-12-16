@@ -127,22 +127,28 @@ abstract class QfShop
                 View::assign('menuList', $menuList);
 
                 $node = $this->nodeModel->where(['node_module' => $this->module, 'node_controller' => strtolower($this->controller), 'node_action' => $this->action])->find();
+                if (!$node) {
+                    $node = ['node_id' => 0, 'node_pid' => 0];
+                }
                 View::assign('node', $node);
 
-                if($node['node_pid']==0){
+                $nodePid = isset($node['node_pid']) ? intval($node['node_pid']) : 0;
+                if ($nodePid == 0) {
                     View::assign('menu', 0);
-                }else{
-                    $res = $this->nodeModel->where('node_id',$node['node_pid'])->find();
-                    View::assign('menu', $res['node_pid']);
+                } else {
+                    $res = $this->nodeModel->where('node_id', $nodePid)->find();
+                    View::assign('menu', $res && isset($res['node_pid']) ? $res['node_pid'] : 0);
                 }
                 $menuLists = [];
                 foreach ($menuList as $key => $value) {
-                    if($value['node_id'] == $node['node_pid']){
-                        $menuLists = $value['subList'];
-                    }else{
-                        foreach ($value['subList'] as $k => $v) {
-                            if($v['node_id'] == $node['node_pid']){
-                                $menuLists = $value['subList'];
+                    $valueId = isset($value['node_id']) ? $value['node_id'] : 0;
+                    $valueSub = isset($value['subList']) ? $value['subList'] : [];
+                    if ($valueId == $nodePid) {
+                        $menuLists = $valueSub;
+                    } else {
+                        foreach ($valueSub as $k => $v) {
+                            if (isset($v['node_id']) && $v['node_id'] == $nodePid) {
+                                $menuLists = $valueSub;
                             }
                         }
                     }
