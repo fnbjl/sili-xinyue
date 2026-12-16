@@ -366,6 +366,42 @@ INSERT INTO `qf_node` VALUES (1,'概况','','qfadmin','index','index',0,999,1,'e
 UNLOCK TABLES;
 
 --
+-- Table structure for table `qf_pan_account`
+--
+
+DROP TABLE IF EXISTS `qf_pan_account`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_pan_account` (
+  `account_id` int NOT NULL AUTO_INCREMENT,
+  `pan_type` tinyint NOT NULL DEFAULT '0',
+  `account_name` varchar(100) NOT NULL DEFAULT '',
+  `credential` text,
+  `default_dir` varchar(255) NOT NULL DEFAULT '',
+  `default_dir_name` varchar(255) NOT NULL DEFAULT '',
+  `temp_dir` varchar(255) NOT NULL DEFAULT '',
+  `temp_dir_name` varchar(255) NOT NULL DEFAULT '',
+  `sort` int NOT NULL DEFAULT '0',
+  `status` tinyint NOT NULL DEFAULT '0',
+  `check_status` tinyint NOT NULL DEFAULT '0',
+  `check_msg` varchar(255) NOT NULL DEFAULT '',
+  `check_time` int NOT NULL DEFAULT '0',
+  `create_time` int NOT NULL DEFAULT '0',
+  `update_time` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`account_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_pan_account`
+--
+
+LOCK TABLES `qf_pan_account` WRITE;
+/*!40000 ALTER TABLE `qf_pan_account` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_pan_account` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `qf_source`
 --
 
