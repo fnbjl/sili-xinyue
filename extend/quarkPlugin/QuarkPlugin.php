@@ -29,35 +29,43 @@ class QuarkPlugin
         return $transfer->getFiles($type,$pdir_fid);
     }
     
-    public function import($allData, $source_category_id)
+    public function import($allData, $source_category_id, $logId = 0)
     {
         $this->source_category_id = $source_category_id;
 
         $length = count($allData);
-        $logId = $this->SourceLogModel->addLog('批量转入链接', $length);
+        if (empty($logId)) {
+            $logId = $this->SourceLogModel->addLog('批量转入链接', $length, json_encode([
+                'type' => 'import', 'cat' => $source_category_id, 'total' => $length, 'rows' => $allData
+            ], JSON_UNESCAPED_UNICODE));
+        }
 
-        foreach ($allData as $data) {
-            $this->processSingleData($data, $logId, $length, 1);
+        foreach ($allData as $i => $data) {
+            $this->processSingleData($data, $logId, $length, 1, $i);
         }
 
         $this->SourceLogModel->editLog($logId, $length, '', '', 3);
     }
 
-    public function transfer($allData, $source_category_id)
+    public function transfer($allData, $source_category_id, $logId = 0)
     {
         $this->source_category_id = $source_category_id;
 
         $length = count($allData);
-        $logId = $this->SourceLogModel->addLog('批量转存他人链接', $length);
+        if (empty($logId)) {
+            $logId = $this->SourceLogModel->addLog('批量转存他人链接', $length, json_encode([
+                'type' => 'transfer', 'cat' => $source_category_id, 'total' => $length, 'rows' => $allData
+            ], JSON_UNESCAPED_UNICODE));
+        }
 
-        foreach ($allData as $data) {
-            $this->processSingleData($data, $logId, $length);
+        foreach ($allData as $i => $data) {
+            $this->processSingleData($data, $logId, $length, 0, $i);
         }
 
         $this->SourceLogModel->editLog($logId, $length, '', '', 3);
     }
 
-    public function transferAll($source_category_id, $day = 0)
+    public function transferAll($source_category_id, $day = 0, $logId = 0)
     {
         if(empty($this->url)){
             return jerr('未配置转存接口地址');
@@ -91,9 +99,11 @@ class QuarkPlugin
             $allData = array_merge($allData, $dataList['items']);
             $page_no++;
 
-            if ($logId == '') {
+            if (empty($logId)) {
                 $name = $day == 2 ? '每日更新' : '全部转存';
-                $logId = $this->SourceLogModel->addLog($name, $dataList['total_result']);
+                $logId = $this->SourceLogModel->addLog($name, $dataList['total_result'], json_encode([
+                    'type' => 'transferall', 'cat' => $source_category_id, 'day' => $day
+                ], JSON_UNESCAPED_UNICODE));
             }
 
             if ($page_no > 1000) {
@@ -101,20 +111,21 @@ class QuarkPlugin
             }
         }
 
-        foreach ($allData as $data) {
-            $this->processSingleData($data, $logId, count($allData));
+        foreach ($allData as $i => $data) {
+            $this->processSingleData($data, $logId, count($allData), 0, $i);
         }
 
         $this->SourceLogModel->editLog($logId, count($allData), '', '', 3);
     }
 
-    function processSingleData($value, $logId = 0, $total_result = 0, $isType = 0)
+    function processSingleData($value, $logId = 0, $total_result = 0, $isType = 0, $idx = -1)
     {
         $__dtype = (!empty($value['links']) && is_array($value['links']) && count($value['links']) > 1) ? 6 : determineIsType($value['url']);
         $detail = $this->model->where('title', $value['title'])->where('is_type', $__dtype)->find();
         if (!empty($detail)) {
             if (!empty($logId)) {
                 $this->SourceLogModel->editLog($logId, $total_result, 'skip_num', '重复跳过转存');
+                $this->clearFail($logId, $idx);
             }
             return;
         }
@@ -138,6 +149,7 @@ class QuarkPlugin
             ]);
             if (!empty($logId)) {
                 $this->SourceLogModel->editLog($logId, $total_result, 'new_num', '');
+                $this->clearFail($logId, $idx);
             }
             return;
         }
@@ -146,6 +158,7 @@ class QuarkPlugin
         if ($substring === false) {
             if (!empty($logId)) {
                 $this->SourceLogModel->editLog($logId, $total_result, 'fail_num', '资源地址格式有误');
+                $this->recordFail($logId, $idx, $value, '资源地址格式有误');
             }
             return;
         }
@@ -163,6 +176,7 @@ class QuarkPlugin
         if ($res['code'] !== 200) {
             if (!empty($logId)) {
                 $this->SourceLogModel->editLog($logId, $total_result, 'fail_num', $res['message']);
+                $this->recordFail($logId, $idx, $value, $res['message']);
             }
             return;
         }
@@ -190,6 +204,47 @@ class QuarkPlugin
         $this->model->insertGetId($data);
         if (!empty($logId)) {
             $this->SourceLogModel->editLog($logId, $total_result, 'new_num', '');
+            $this->clearFail($logId, $idx);
+        }
+    }
+
+    /**
+     * 记录失败明细，供「只重试失败」使用
+     */
+    private function recordFail($logId, $idx, $value, $reason)
+    {
+        if (empty($logId) || $idx < 0) {
+            return;
+        }
+        try {
+            \think\facade\Db::name('source_fail')->insert([
+                'source_log_id' => (int) $logId,
+                'idx'           => (int) $idx,
+                'url'           => mb_substr((string) ($value['url'] ?? ''), 0, 480),
+                'title'         => mb_substr((string) ($value['title'] ?? ''), 0, 480),
+                'code'          => mb_substr((string) ($value['code'] ?? ''), 0, 90),
+                'reason'        => mb_substr((string) $reason, 0, 240),
+                'raw'           => json_encode($value, JSON_UNESCAPED_UNICODE),
+                'create_time'   => time(),
+            ]);
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /**
+     * 该条已成功或无需再处理，移除失败标记
+     */
+    private function clearFail($logId, $idx)
+    {
+        if (empty($logId) || $idx < 0) {
+            return;
+        }
+        try {
+            \think\facade\Db::name('source_fail')
+                ->where('source_log_id', (int) $logId)
+                ->where('idx', (int) $idx)
+                ->delete();
+        } catch (\Throwable $e) {
         }
     }
 }

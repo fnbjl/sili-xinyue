@@ -35,17 +35,39 @@ class SourceLog extends QfShop
         'end_time'  =>  'timestamp',
     ];
 
-    public function addLog($name="任务名称",$total_num=0)
+    public function addLog($name="任务名称",$total_num=0,$payload='')
     {
         try {
             $Log = [
                 'name' => $name, 
                 'total_num' => $total_num,
+                'payload' => $payload,
                 'create_time' => time(),
                 'update_time' => time(),
             ];
             $logId = $this->insertGetId($Log);
             return $logId;
+        } catch (\Throwable $th) {
+            //throw $th;
+        }
+    }
+
+    /**
+     * 重试前重置计数（复用同一行，不新增日志）
+     */
+    public function resetLog($source_log_id, $total_num)
+    {
+        try {
+            $this->where('source_log_id', $source_log_id)->update([
+                'total_num'  => $total_num,
+                'new_num'    => 0,
+                'update_num' => 0,
+                'skip_num'   => 0,
+                'fail_num'   => 0,
+                'fail_dec'   => '',
+                'end_time'   => 0,
+                'update_time'=> time(),
+            ]);
         } catch (\Throwable $th) {
             //throw $th;
         }
@@ -62,7 +84,7 @@ class SourceLog extends QfShop
             $data['update_time'] = time();
             if($type==3){
                 $this->where('source_log_id', $source_log_id)
-                ->update(['end_time' => time()]);
+                ->update(['end_time' => time(), 'status' => 1]);
             }else{
                 if($type==1){
                     $data['end_time'] = time();

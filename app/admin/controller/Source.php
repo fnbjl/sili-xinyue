@@ -99,12 +99,22 @@ class Source extends QfShop
         if (!empty(input('end_time'))) {
             $map[] = ['create_time', '<=', strtotime(input('end_time')) + 86399];
         }
+        // 年份筛选（与日期区间按「且」叠加）
+        if (!empty(input('year'))) {
+            $y = (int) input('year');
+            if ($y > 1970) {
+                $map[] = ['create_time', 'between', [strtotime($y . '-01-01'), strtotime($y . '-12-31 23:59:59')]];
+            }
+        }
         //从请求中获取排序方式
         $order = $this->getorderfromRequest();
         //设置Model中的 per_page
         $this->setGetListPerPage();
         //查询数据
         $dataList = $this->model->getListByPage($map, $order, $this->selectList);
+        // 年份选项：从现有记录自动提取、倒序
+        $__yrows = \think\facade\Db::query("SELECT DISTINCT FROM_UNIXTIME(create_time,'%Y') AS y FROM qf_source WHERE is_delete = 0 AND create_time > 0 ORDER BY y DESC");
+        $dataList['year_options'] = array_values(array_filter(array_column($__yrows, 'y')));
         return jok('数据获取成功', $dataList);
     }
 
@@ -985,6 +995,37 @@ class Source extends QfShop
     }
 
     /**
+     * 日历用：按日期统计资源数量（打点）
+     */
+    public function dateCount()
+    {
+        $error = $this->access();
+        if ($error) {
+            return $error;
+        }
+        $rows = \think\facade\Db::name('source')
+            ->where('is_delete', 0)
+            ->field("DATE_FORMAT(FROM_UNIXTIME(create_time), '%Y-%m-%d') AS d, COUNT(*) AS c")
+            ->group('d')
+            ->select()
+            ->toArray();
+
+        $dates = [];
+        $years = [];
+        foreach ($rows as $r) {
+            $d = (string) ($r['d'] ?? '');
+            if ($d === '' || $d === '0000-00-00') {
+                continue;
+            }
+            $dates[$d] = (int) $r['c'];
+            $years[substr($d, 0, 4)] = (int) substr($d, 0, 4);
+        }
+        ksort($dates);
+        rsort($years);
+        return jok('ok', ['dates' => $dates, 'years' => array_values($years)]);
+    }
+
+    /**
      * 一键转存并分享夸克资源
      *
      * @return void
@@ -1014,16 +1055,42 @@ class Source extends QfShop
         }
         unset($__row);
 
-        $quarkPlugin = new QuarkPlugin();
-        if (input("type") == 2) {
-            //转存分享导入
-            $res = $quarkPlugin->transfer($allData, $source_category_id);
-        } else {
-            // 直接导入
-            $res = $quarkPlugin->import($allData, $source_category_id);
+        $__type = (int) input("type");
+        $__count = count($allData);
+
+        // 先建日志拿到 id：前端拿它轮询进度，payload 存原始数据供重试
+        $__logModel = new SourceLogModel();
+        $__logName  = ($__type == 2) ? '批量转存他人链接' : '批量转入链接';
+        $__payload  = json_encode([
+            'type'  => ($__type == 2) ? 'transfer' : 'import',
+            'cat'   => (int) $source_category_id,
+            'total' => $__count,
+            'rows'  => $allData,
+        ], JSON_UNESCAPED_UNICODE);
+        $__logId = (int) $__logModel->addLog($__logName, $__count, $__payload);
+
+        // 任务已入库，由常驻 CLI worker（script/transfer_worker.php，cron 保活）接手
+        // 转存（type=2）单线程串行，直接导入（type=1）独立 worker 并行，都不受 php-fpm 100 秒限制
+        $__ahead = 0;
+        if ($__type == 2) {
+            $__ahead = (int) \think\facade\Db::name('source_log')
+                ->where('status', 0)
+                ->where('source_log_id', '<', $__logId)
+                ->where('payload', 'like', '%"type":"transfer"%')
+                ->count();
+            if ($__ahead > 0) {
+                $__logModel->where('source_log_id', $__logId)->update([
+                    'fail_dec' => '排队中：前面还有 ' . $__ahead . ' 个转存任务',
+                ]);
+            }
         }
 
-        return jok('已提交任务，稍后查看结果2', $allData);
+        return jok('已提交任务，后台开始处理，共 ' . $__count . ' 条', [
+            'total' => $__count,
+            'source_log_id' => $__logId,
+            'queued' => ($__type == 2 && $__ahead > 0),
+            'queue_ahead' => $__ahead,
+        ]);
     }
 
     /**
@@ -1039,9 +1106,22 @@ class Source extends QfShop
         if (empty(input('source_category_id'))) {
             return jerr('参数异常');
         }
-        $quarkPlugin = new QuarkPlugin();
-        $quarkPlugin->transferAll(input('source_category_id'));
-        return jok('已提交任务，稍后查看结果');
+        $__cat = (int) input('source_category_id');
+
+        // 建日志后交给常驻 worker（payload 只放参数，数据由 worker 自己查）
+        $__logModel = new SourceLogModel();
+        $__payload = json_encode([
+            'type'  => 'transferall',
+            'cat'   => $__cat,
+            'total' => 0,
+            'rows'  => [],
+        ], JSON_UNESCAPED_UNICODE);
+        $__logId = (int) $__logModel->addLog('按分类全量转存', 0, $__payload);
+
+        return jok('已提交任务，后台开始处理', [
+            'source_log_id' => $__logId,
+            'total' => 0,
+        ]);
     }
 
     /**

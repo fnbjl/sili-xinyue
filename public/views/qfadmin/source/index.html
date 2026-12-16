@@ -3,6 +3,57 @@
 
 <head>
     <title>{$node.node_title}</title>
+    {literal}
+    <style>
+        .date-btn { position: relative; }
+        .date-btn-clear { margin-left: 6px; color: #c0c4cc; font-size: 12px; }
+        .date-btn-clear:hover { color: #909399; }
+        .xcal { width: 100%; }
+        .xcal-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 10px; }
+        .xcal-title { font-size: 16px; font-weight: 700; color: #303133; }
+        .xcal-title-btn { cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+        .xcal-title-btn:hover { background: #f2f6fc; color: #409eff; }
+        .xcal-nav i { font-size: 13px; color: #c0c4cc; margin-left: 16px; cursor: pointer; }
+        .xcal-nav i:hover { color: #409eff; }
+        .xcal-tip { display: flex; align-items: center; justify-content: center; height: 34px; background: #ecf5ff; color: #409eff; font-size: 13px; border-radius: 4px; margin-bottom: 10px; }
+        .xcal-week, .xcal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+        .xcal-week span { text-align: center; font-size: 13px; color: #909399; padding: 6px 0; }
+        .xcal-cell { position: relative; justify-self: center; width: 34px; height: 32px; line-height: 30px; text-align: center; font-size: 14px; color: #303133; cursor: pointer; border-radius: 6px; }
+        .xcal-cell.blank { cursor: default; }
+        .xcal-cell.other { color: #c0c4cc; }
+        .xcal-cell:hover { background: #f2f6fc; }
+        .xcal-cell.today { box-shadow: inset 0 0 0 1px #f0a020; }
+        .xcal-cell.mid { background: #ecf5ff; border-radius: 0; }
+        .xcal-cell.start, .xcal-cell.end { background: #409eff; color: #fff; }
+        .xcal-cell.start:hover, .xcal-cell.end:hover { background: #409eff; }
+        .xcal-dot { position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #409eff; }
+        .xcal-cell.start .xcal-dot, .xcal-cell.end .xcal-dot { background: #fff; }
+        .xcal-ym { padding: 4px 0 8px; }
+        .xcal-ym-head { display: flex; align-items: center; font-size: 13px; color: #606266; margin-bottom: 8px; cursor: pointer; }
+        .xcal-ym-head i { margin-right: 4px; }
+        .xcal-ym-head:hover { color: #409eff; }
+        .xcal-ym-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .xcal-ym-cell { height: 34px; line-height: 34px; text-align: center; font-size: 14px; color: #303133; border-radius: 6px; cursor: pointer; }
+        .xcal-ym-cell:hover { background: #f5f7fa; }
+        .xcal-ym-cell.active { background: #409eff; color: #fff; }
+        .xcal-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid #f0f0f0; font-size: 13px; }
+        .xcal-clear { color: #606266; cursor: pointer; }
+        .xcal-clear:hover { color: #409eff; }
+        .xcal-hint { color: #909399; }
+        .xcal-today { color: #409eff; cursor: pointer; }
+        .task-dock { position: fixed; right: 20px; bottom: 20px; z-index: 3000; width: 330px; }
+        .task-card { background: #fff; border: 1px solid #e4e7ed; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); padding: 12px 14px; margin-top: 10px; }
+        .task-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #303133; margin-bottom: 8px; }
+        .task-head i { cursor: pointer; color: #c0c4cc; }
+        .task-head i:hover { color: #909399; }
+        .task-num { font-size: 12px; color: #909399; margin-top: 6px; line-height: 1.6; }
+        .task-ops { margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+        .task-ops .el-button { padding: 5px 10px; }
+        .task-state { font-size: 12px; margin-left: 4px; }
+        .task-state.paused { color: #e6a23c; }
+        .task-state.cancelled { color: #909399; }
+    </style>
+    {/literal}
     {include file="common/header"/}
 
     <el-form :inline="true" @submit.native.prevent>
@@ -22,11 +73,50 @@
                     </el-option>
                 </el-select>
             </el-form-item>
-            <el-form-item style="width:150px;">
-                <el-date-picker size="small" type="date" value-format="yyyy-MM-dd" placeholder="开始时间" v-model="search.start_time" @change="getList_search()"></el-date-picker>
-            </el-form-item>
-            <el-form-item style="width:150px;">
-                <el-date-picker size="small" type="date" value-format="yyyy-MM-dd" placeholder="结束时间" v-model="search.end_time" @change="getList_search()"></el-date-picker>
+            <el-form-item>
+                <el-popover placement="bottom-start" width="330" trigger="click" v-model="calOpen" @show="onCalShow">
+                    <div class="xcal">
+                        <div class="xcal-head">
+                            <span class="xcal-title xcal-title-btn" @click="openYearPanel" title="点击选择年份 / 月份">{{ calYear }} 年 {{ calMonth }} 月</span>
+                            <span class="xcal-nav" v-if="calPanel === 'day'">
+                                <i class="el-icon-arrow-left" @click="prevMonth"></i>
+                                <i class="el-icon-arrow-right" @click="nextMonth"></i>
+                            </span>
+                        </div>
+                        <div v-if="calPanel === 'year'" class="xcal-ym">
+                            <div class="xcal-ym-grid">
+                                <span v-for="y in calYears" :key="y" class="xcal-ym-cell" :class="{ active: y === calYear }"
+                                    @click="pickYearPanel(y)">{{ y }}</span>
+                            </div>
+                        </div>
+                        <div v-else-if="calPanel === 'month'" class="xcal-ym">
+                            <div class="xcal-ym-head" @click="calPanel = 'year'"><i class="el-icon-arrow-left"></i>{{ calYear }} 年</div>
+                            <div class="xcal-ym-grid">
+                                <span v-for="m in 12" :key="m" class="xcal-ym-cell" :class="{ active: m === calMonth }"
+                                    @click="pickMonthPanel(m)">{{ m }} 月</span>
+                            </div>
+                        </div>
+                        <template v-else>
+                            <div class="xcal-tip"><i class="el-icon-info"></i><span>{{ calTip }}</span></div>
+                            <div class="xcal-week"><span v-for="w in calWeek" :key="w">{{ w }}</span></div>
+                            <div class="xcal-grid">
+                                <span v-for="(c, i) in calDays" :key="i" class="xcal-cell"
+                                    :class="{ blank: !c, other: c && c.other, today: c && c.today, start: c && isStart(c.s), end: c && isEnd(c.s), mid: c && inRange(c.s) }"
+                                    @click="pickDay(c)">{{ c ? c.d : "" }}<i v-if="c && c.has" class="xcal-dot"></i></span>
+                            </div>
+                            <div class="xcal-foot">
+                                <span class="xcal-clear" @click="clearRange">清空</span>
+                                <span class="xcal-hint">{{ calFootHint }}</span>
+                                <span class="xcal-today" @click="pickToday">今天</span>
+                            </div>
+                        </template>
+                    </div>
+                    <el-button slot="reference" size="small" plain :type="dateBtnType" class="date-btn">
+                        <span>{{ dateBtnLabel }}</span>
+                        <i v-if="search.start_time || search.end_time" class="el-icon-close date-btn-clear"
+                            @click.stop="clearRangeOnly"></i>
+                    </el-button>
+                </el-popover>
             </el-form-item>
             <el-form-item>
                 <el-input placeholder="输入关键词搜索" size="small" v-model="search.keyword"
@@ -305,6 +395,29 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
         </div>
     </el-dialog>
 
+    <div class="task-dock" v-if="taskList.length">
+        <div class="task-card" v-for="t in taskList" :key="t.id">
+            <div class="task-head">
+                <span>导入任务 #{{ t.id }}</span>
+                <i class="el-icon-close" @click="stopTask(t)"></i>
+            </div>
+            <el-progress :percentage="t.pct"
+                         :status="t.finished ? 'success' : (t.interrupted ? 'exception' : '')"
+                         :stroke-width="12"></el-progress>
+            <div class="task-num">
+                <span v-if="t.queued && !t.done && !t.finished && !t.interrupted" style="color:#e6a23c;">排队中，前面还有 {{ t.queue_ahead }} 个转存任务</span>
+                <span v-else>{{ t.done }} / {{ t.total }} · 新增 {{ t.new_num }} · 跳过 {{ t.skip_num }} · 失败 {{ t.fail_num }}</span>
+            </div>
+            <div class="task-ops">
+                <el-button v-if="t.status === 0 && !t.queued && !t.finished && !t.interrupted" size="mini" plain @click="pauseTask(t)">暂停</el-button>
+                <el-button v-if="t.status === 3" size="mini" type="primary" @click="resumeTask(t)">继续</el-button>
+                <el-button v-if="t.status === 0 || t.status === 3" size="mini" type="danger" plain @click="cancelTask(t)">删除任务</el-button>
+                <span v-if="t.status === 3" class="task-state paused">已暂停</span>
+                <span v-if="t.status === 4" class="task-state cancelled">已取消</span>
+            </div>
+        </div>
+    </div>
+
     {include file="common/footer"/}
     <script>
         var app = new Vue({
@@ -314,8 +427,23 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                     search: {
                         keyword: "",
                         filter: "title",
-                        source_category_id: ''
+                        source_category_id: '',
+                        start_time: '',
+                        end_time: '',
+                        date_range: []
                     },
+                    years: [],
+                    taskList: [],
+                    calOpen: false,
+                    calYear: 0,
+                    calMonth: 1,
+                    calPanel: 'day',
+                    calYears: [],
+                    dateCountMap: {},
+                    calStep: 1,
+                    calDays: [],
+                    calWeek: ["日", "一", "二", "三", "四", "五", "六"],
+                    refreshCount: 0,
                     formLabelWidth: '120px',
                     dialogFormAdd: false,
                     dialogFormEdit: false,
@@ -353,6 +481,26 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                 }
             },
             computed: {
+                dateBtnLabel() {
+                    var st = this.search.start_time, ed = this.search.end_time;
+                    if (st && ed) { return st + ' → ' + ed; }
+                    if (st) { return st + ' 起'; }
+                    if (ed) { return '截至 ' + ed; }
+                    return '筛选区间';
+                },
+                dateBtnType() {
+                    return (this.search.start_time || this.search.end_time) ? 'primary' : 'default';
+                },
+                calTip() {
+                    if (this.calStep === 2) { return '第 2 步：再点一下日历，选结束日期'; }
+                    if (this.calStep === 3) { return '已选 ' + this.dateBtnLabel + '，点日历可重新选'; }
+                    return '第 1 步：点一下日历，选开始日期';
+                },
+                calFootHint() {
+                    if (this.calStep === 2) { return '请选择结束日期'; }
+                    if (this.calStep === 3) { return this.dateBtnLabel; }
+                    return '请选择开始日期';
+                },
                 batchImportPreviewList() {
                     var urls = (this.Batchform && this.Batchform.urls) || '';
                     if (!urls) return [];
@@ -422,6 +570,141 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                 this.getcategory();
             },
             methods: {
+                pad2(n) { return n < 10 ? '0' + n : '' + n; },
+                fmtDate(d) { return d.getFullYear() + '-' + this.pad2(d.getMonth() + 1) + '-' + this.pad2(d.getDate()); },
+                initCalendar() {
+                    var r = this.search.date_range;
+                    var base = (r && r.length && r[0]) ? new Date(r[0].replace(/-/g, '/')) : new Date();
+                    this.calYear = base.getFullYear();
+                    this.calMonth = base.getMonth() + 1;
+                    this.calStep = (r && r[0] && r[1]) ? 3 : (r && r[0] ? 2 : 1);
+                    this.buildDays();
+                },
+                buildDays() {
+                    var y = this.calYear, m = this.calMonth;
+                    var first = new Date(y, m - 1, 1);
+                    var start = new Date(y, m - 1, 1 - first.getDay());
+                    var todayStr = this.fmtDate(new Date());
+                    var arr = [];
+                    for (var i = 0; i < 42; i++) {
+                        var dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+                        var ds = this.fmtDate(dt);
+                        arr.push({
+                            d: dt.getDate(),
+                            s: ds,
+                            other: dt.getMonth() !== (m - 1),
+                            today: ds === todayStr,
+                            has: !!this.dateCountMap[ds]
+                        });
+                    }
+                    this.calDays = arr;
+                },
+                prevMonth() {
+                    var m = this.calMonth - 1, y = this.calYear;
+                    if (m < 1) { m = 12; y = y - 1; }
+                    this.calYear = y; this.calMonth = m; this.buildDays();
+                },
+                nextMonth() {
+                    var m = this.calMonth + 1, y = this.calYear;
+                    if (m > 12) { m = 1; y = y + 1; }
+                    this.calYear = y; this.calMonth = m; this.buildDays();
+                },
+                onCalShow() {
+                    this.calPanel = 'day';
+                    this.initCalendar();
+                    this.loadDateCount();
+                },
+                loadDateCount() {
+                    var that = this;
+                    axios.post('/admin/source/dateCount', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            if (res.data.code != CODE_SUCCESS) { return; }
+                            var d = res.data.data || {};
+                            that.dateCountMap = d.dates || {};
+                            var ys = (d.years || []).slice();
+                            if (!ys.length) { ys = [new Date().getFullYear()]; }
+                            var max = ys[0], min = ys[ys.length - 1];
+                            var nowY = new Date().getFullYear();
+                            if (nowY > max) { max = nowY; }
+                            var list = [];
+                            for (var y = max; y >= min; y--) { list.push(y); }
+                            that.calYears = list;
+                            that.buildDays();
+                        })
+                        .catch(function () {});
+                },
+                openYearPanel() {
+                    if (!this.calYears.length) { this.loadDateCount(); }
+                    this.calPanel = 'year';
+                },
+                pickYearPanel(y) {
+                    this.calYear = y;
+                    this.calPanel = 'month';
+                },
+                pickMonthPanel(m) {
+                    this.calMonth = m;
+                    this.calPanel = 'day';
+                    this.buildDays();
+                },
+                isStart(s) { var r = this.search.date_range; return !!(r && r[0] === s); },
+                isEnd(s) { var r = this.search.date_range; return !!(r && r[1] === s); },
+                inRange(s) { var r = this.search.date_range; return !!(r && r[0] && r[1] && s > r[0] && s < r[1]); },
+                isToday(s) { return s === this.fmtDate(new Date()); },
+                applyRange(st, ed) {
+                    this.search.date_range = st ? [st, ed || ''] : [];
+                    this.search.start_time = st || '';
+                    this.search.end_time = ed || '';
+                    localStorage.setItem('src_filter_range', JSON.stringify(this.search.date_range));
+                    this.getList_search();
+                },
+                pickDay(c) {
+                    if (!c) { return; }
+                    if (this.calStep === 2 && this.search.start_time) {
+                        var st = this.search.start_time, ed = c.s;
+                        if (ed < st) { var t = st; st = ed; ed = t; }
+                        this.calStep = 3;
+                        this.applyRange(st, ed);
+                        this.calOpen = false;
+                    } else {
+                        this.calStep = 2;
+                        this.applyRange(c.s, '');
+                    }
+                },
+                pickToday() {
+                    var now = new Date();
+                    var ds = this.fmtDate(now);
+                    this.calYear = now.getFullYear();
+                    this.calMonth = now.getMonth() + 1;
+                    this.buildDays();
+                    if (this.calStep === 2 && this.search.start_time) {
+                        var st = this.search.start_time, ed = ds;
+                        if (ed < st) { var t = st; st = ed; ed = t; }
+                        this.calStep = 3;
+                        this.applyRange(st, ed);
+                        this.calOpen = false;
+                    } else {
+                        this.calStep = 2;
+                        this.applyRange(ds, '');
+                    }
+                },
+                pickYear(y) {
+                    this.calYear = y;
+                    this.calMonth = 1;
+                    this.buildDays();
+                    this.calStep = 3;
+                    this.applyRange(y + '-01-01', y + '-12-31');
+                    this.calOpen = false;
+                },
+                clearRange() {
+                    this.calStep = 1;
+                    this.applyRange('', '');
+                    this.calOpen = false;
+                },
+                clearRangeOnly() {
+                    // 只清日期区间，不动年份
+                    localStorage.removeItem('src_filter_range');
+                    this.applyRange('', '');
+                },
                 typeName(t) {
                     var map = { 0: '夸克网盘', 1: '阿里云盘', 2: '百度网盘', 3: 'UC网盘', 4: '迅雷网盘', 5: '移动云盘', 6: '合集网盘' };
                     return map[t] || '其他网盘';
@@ -479,7 +762,8 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                             filter: "title",
                             source_category_id: '',
                             start_time: '',
-                            end_time: ''
+                            end_time: '',
+                            date_range: []
                         }
                     }
                     this.form.page = 1;
@@ -694,14 +978,122 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                     if (!that.Batchform.urls) return that.$message.error('请输入资源地址');
                     axios.post('/admin/source/transfer', Object.assign({}, PostBase, that.Batchform))
                         .then(function (res) {
+                            if (res.data.code == CODE_SUCCESS) {
+                                var d = res.data.data || {};
+                                if (d.queued) {
+                                    that.$message.warning('已排队，前面还有 ' + (d.queue_ahead || 0) + ' 个转存任务，会依次自动开始');
+                                } else {
+                                    that.$message.success('已提交，共 ' + (d.total || 0) + ' 条，进度见右下角');
+                                }
+                                that.Batchform.urls = '';
+                                that.startProgress(d.source_log_id, d.total || 0, d.queued, d.queue_ahead);
+                                that.getList();
+                            } else {
+                                that.$message.error(res.data.message);
+                            }
                         })
                         .catch(function (error) {
                             that.$message.error('服务器内部错误');
                         });
-                    that.$message({
-                        message: "已提交任务，稍后查看结果",
-                        type: 'success'
-                    });
+                },
+                startProgress(id, total, queued, ahead) {
+                    if (!id) { return; }
+                    var that = this;
+                    var item = {
+                        id: id, total: total, done: 0, pct: 0,
+                        new_num: 0, skip_num: 0, fail_num: 0,
+                        queued: !!queued, queue_ahead: ahead || 0,
+                        status: 0, finished: false, interrupted: false, cancelled: false, timer: null
+                    };
+                    this.taskList.push(item);
+                    var tick = function () {
+                        axios.post('/admin/source_log/progress', Object.assign({}, PostBase, { source_log_id: id }))
+                            .then(function (res) {
+                                if (res.data.code != CODE_SUCCESS) { return; }
+                                var d = res.data.data;
+                                item.total = d.total;
+                                item.done = d.done;
+                                item.pct = d.pct;
+                                item.new_num = d.new_num;
+                                item.skip_num = d.skip_num;
+                                item.fail_num = d.fail_num;
+                                item.status = d.status;
+                                if (d.status == 3) {
+                                    item.queued = false;
+                                }
+                                if (d.status == 4) {
+                                    item.cancelled = true;
+                                    if (item.timer) { clearInterval(item.timer); item.timer = null; }
+                                    that.getList();
+                                }
+                                if (d.status == 1 || d.status == 2) {
+                                    if (d.status == 1) { item.pct = 100; item.finished = true; }
+                                    if (d.status == 2) { item.interrupted = true; }
+                                    if (item.timer) { clearInterval(item.timer); item.timer = null; }
+                                    that.getList();
+                                    that.$notify({
+                                        title: (d.status == 1 ? '导入完成' : '任务中断') + ' · 任务 #' + id,
+                                        message: '新增 ' + d.new_num + ' 条，跳过 ' + d.skip_num + ' 条，失败 ' + d.fail_num + ' 条',
+                                        type: d.status == 2 ? 'error' : (d.fail_num > 0 ? 'warning' : 'success'),
+                                        duration: 8000
+                                    });
+                                }
+                            })
+                            .catch(function () {});
+                    };
+                    tick();
+                    item.timer = setInterval(tick, 2000);
+                },
+                stopTask(t) {
+                    if (t.timer) { clearInterval(t.timer); }
+                    var i = this.taskList.indexOf(t);
+                    if (i > -1) { this.taskList.splice(i, 1); }
+                },
+                pauseTask(t) {
+                    var that = this;
+                    axios.post('/admin/source_log/pause', Object.assign({}, PostBase, { source_log_id: t.id }))
+                        .then(function (res) {
+                            if (res.data.code == CODE_SUCCESS) {
+                                t.status = 3;
+                                that.$message.success('已暂停，已处理的数据保留');
+                            } else {
+                                that.$message.error(res.data.msg || '暂停失败');
+                            }
+                        })
+                        .catch(function () { that.$message.error('服务器内部错误'); });
+                },
+                resumeTask(t) {
+                    var that = this;
+                    axios.post('/admin/source_log/resume', Object.assign({}, PostBase, { source_log_id: t.id }))
+                        .then(function (res) {
+                            if (res.data.code == CODE_SUCCESS) {
+                                t.status = 0;
+                                that.$message.success('已继续');
+                            } else {
+                                that.$message.error(res.data.msg || '继续失败');
+                            }
+                        })
+                        .catch(function () { that.$message.error('服务器内部错误'); });
+                },
+                cancelTask(t) {
+                    var that = this;
+                    this.$confirm('删除任务后剩余条目不再处理，已入库的资源不受影响，确定删除？', '提示', {
+                        type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消'
+                    }).then(function () {
+                        axios.post('/admin/source_log/cancel', Object.assign({}, PostBase, { source_log_id: t.id }))
+                            .then(function (res) {
+                                if (res.data.code == CODE_SUCCESS) {
+                                    t.status = 4;
+                                    t.cancelled = true;
+                                    if (t.timer) { clearInterval(t.timer); t.timer = null; }
+                                    that.$message.success('任务已取消');
+                                    that.getList();
+                                } else {
+                                    that.$message.error(res.data.msg || '取消失败');
+                                }
+                            })
+                            .catch(function () { that.$message.error('服务器内部错误'); });
+                    }).catch(function () {});
                 },
 
 
@@ -758,6 +1150,9 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                         that.selectList.push(list[index].source_id);
                     }
                 },
+            },
+            beforeDestroy() {
+                (this.taskList || []).forEach(function (t) { if (t.timer) { clearInterval(t.timer); } });
             }
         })
     </script>
