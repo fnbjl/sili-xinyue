@@ -536,7 +536,7 @@ CREATE TABLE `qf_source_log` (
 
 LOCK TABLES `qf_source_log` WRITE;
 /*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
-INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1),(3,'批量转入链接',0,0,0,0,0,'任务原始数据缺失，无法续跑','{\"type\":\"import\",\"cat\":0,\"total\":0,\"rows\":[]}',1797454136,1797454137,1797454137,2,0);
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1);
 /*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
