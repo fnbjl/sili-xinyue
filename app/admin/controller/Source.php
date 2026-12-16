@@ -518,9 +518,9 @@ class Source extends QfShop
         $keys = ['panport_base_url', 'panport_transfer_key', 'panport_fallback_key', 'notify_webhook', 'mobile_cookie', 'search_use_panport', 'search_use_xinyue', 'transfer_use_panport', 'transfer_use_xinyue'];
         $conf = [];
         foreach ($keys as $k) {
-            $conf[$k] = (string)	hinkacade\Db::name('conf')->where('conf_key', $k)->value('conf_value');
+            $conf[$k] = (string)\thinkacade\Db::name('conf')->where('conf_key', $k)->value('conf_value');
         }
-        $lines = 	hinkacade\Db::name('api_list')->where('type', 'api')->order('weight desc,id asc')->select()->toArray();
+        $lines = \thinkacade\Db::name('api_list')->where('type', 'api')->order('weight desc,id asc')->select()->toArray();
         $out = [];
         foreach ($lines as $l) {
             if (stripos((string)$l['url'], '/openapi/') === false) {
@@ -570,7 +570,7 @@ class Source extends QfShop
             $conf['panport_base_url'] = $base;
 
             // 把盘搜地址同步到所有盘搜线路
-            $lines = 	hinkacade\Db::name('api_list')->where('type', 'api')->select()->toArray();
+            $lines = \thinkacade\Db::name('api_list')->where('type', 'api')->select()->toArray();
             foreach ($lines as $l) {
                 if (strpos((string)$l['url'], '/openapi/search') === false) {
                     continue;
@@ -582,7 +582,7 @@ class Source extends QfShop
                 if ($fallback !== '') {
                     $headers['X-API-Key'] = $fallback;
                 }
-                	hinkacade\Db::name('api_list')->where('id', $l['id'])->update([
+                \thinkacade\Db::name('api_list')->where('id', $l['id'])->update([
                     'url' => $base . '/openapi/search',
                     'headers' => json_encode($headers, JSON_UNESCAPED_UNICODE),
                     'update_time' => time(),
@@ -592,11 +592,11 @@ class Source extends QfShop
         }
 
         foreach ($conf as $k => $v) {
-            $row = 	hinkacade\Db::name('conf')->where('conf_key', $k)->find();
+            $row = \thinkacade\Db::name('conf')->where('conf_key', $k)->find();
             if ($row) {
-                	hinkacade\Db::name('conf')->where('conf_key', $k)->update(['conf_value' => $v, 'conf_status' => 1]);
+                \thinkacade\Db::name('conf')->where('conf_key', $k)->update(['conf_value' => $v, 'conf_status' => 1]);
             } else {
-                	hinkacade\Db::name('conf')->insert([
+                \thinkacade\Db::name('conf')->insert([
                     'conf_key' => $k, 'conf_value' => $v, 'conf_status' => 1, 'conf_sort' => 0, 'conf_content' => '', 'conf_type' => 1
                 ]);
             }
@@ -622,11 +622,11 @@ class Source extends QfShop
         if (!preg_match('#^https?://#i', $base)) {
             $base = 'http://' . $base;
         }
-        $row = 	hinkacade\Db::name('api_list')->where('id', $id)->find();
+        $row = \thinkacade\Db::name('api_list')->where('id', $id)->find();
         if (empty($row)) {
             return jerr('所选线路不存在');
         }
-        	hinkacade\Db::name('api_list')->where('id', $id)->update([
+        \thinkacade\Db::name('api_list')->where('id', $id)->update([
             'url' => $base . '/openapi/search',
             'update_time' => time(),
         ]);
