@@ -491,6 +491,7 @@ CREATE TABLE `qf_source_log` (
   `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
   `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
   `end_time` int NOT NULL DEFAULT '0' COMMENT '结束时间',
+  `sourcelog_id` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`source_log_id`) USING BTREE
 ) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -501,7 +502,7 @@ CREATE TABLE `qf_source_log` (
 
 LOCK TABLES `qf_source_log` WRITE;
 /*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
-INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',1797422730,1797422730,1797422730);
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',1797422730,1797422730,1797422730,1);
 /*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
