@@ -111,7 +111,7 @@ class Source extends QfShop
         //设置Model中的 per_page
         $this->setGetListPerPage();
         //查询数据
-        $dataList = $this->model->getListByPage($map, $order, $this->selectList);
+        $dataList = $this->model->getListByPage($map, $order, $this->selectList)->toArray();
         // 年份选项：从现有记录自动提取、倒序
         $__yrows = \think\facade\Db::query("SELECT DISTINCT FROM_UNIXTIME(create_time,'%Y') AS y FROM qf_source WHERE is_delete = 0 AND create_time > 0 ORDER BY y DESC");
         $dataList['year_options'] = array_values(array_filter(array_column($__yrows, 'y')));
