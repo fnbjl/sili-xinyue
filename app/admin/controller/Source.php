@@ -1057,6 +1057,9 @@ class Source extends QfShop
 
         $__type = (int) input("type");
         $__count = count($allData);
+        if ($__count <= 0) {
+            return jerr('未解析到有效资源，请检查输入格式');
+        }
 
         // 先建日志拿到 id：前端拿它轮询进度，payload 存原始数据供重试
         $__logModel = new SourceLogModel();
