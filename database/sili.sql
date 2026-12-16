@@ -474,6 +474,37 @@ INSERT INTO `qf_source_category` VALUES (1,'短剧','',999,0,1,1,0,1725114376,17
 UNLOCK TABLES;
 
 --
+-- Table structure for table `qf_source_fail`
+--
+
+DROP TABLE IF EXISTS `qf_source_fail`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qf_source_fail` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `source_log_id` int NOT NULL DEFAULT '0',
+  `idx` int NOT NULL DEFAULT '0',
+  `url` varchar(500) NOT NULL DEFAULT '',
+  `title` varchar(500) NOT NULL DEFAULT '',
+  `code` varchar(100) NOT NULL DEFAULT '',
+  `reason` varchar(255) NOT NULL DEFAULT '',
+  `raw` text,
+  `create_time` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `source_log_id` (`source_log_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `qf_source_fail`
+--
+
+LOCK TABLES `qf_source_fail` WRITE;
+/*!40000 ALTER TABLE `qf_source_fail` DISABLE KEYS */;
+/*!40000 ALTER TABLE `qf_source_fail` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `qf_source_log`
 --
 
@@ -489,9 +520,11 @@ CREATE TABLE `qf_source_log` (
   `skip_num` int NOT NULL DEFAULT '0' COMMENT '重复跳过数',
   `fail_num` int NOT NULL DEFAULT '0' COMMENT '失败数',
   `fail_dec` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL COMMENT '失败原因',
+  `payload` longtext COMMENT '任务原始数据(JSON)，用于重试',
   `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
   `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
   `end_time` int NOT NULL DEFAULT '0' COMMENT '结束时间',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0进行中 1完成 2中断 3暂停 4已取消',
   `sourcelog_id` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`source_log_id`) USING BTREE
 ) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
@@ -503,7 +536,7 @@ CREATE TABLE `qf_source_log` (
 
 LOCK TABLES `qf_source_log` WRITE;
 /*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
-INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',1797422730,1797422730,1797422730,1);
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1);
 /*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
