@@ -492,7 +492,7 @@ CREATE TABLE `qf_source_fail` (
   `create_time` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `source_log_id` (`source_log_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -527,7 +527,7 @@ CREATE TABLE `qf_source_log` (
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0进行中 1完成 2中断 3暂停 4已取消',
   `sourcelog_id` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`source_log_id`) USING BTREE
-) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
