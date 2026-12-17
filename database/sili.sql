@@ -32,7 +32,7 @@ CREATE TABLE `qf_access` (
   `access_createtime` int NOT NULL DEFAULT '0' COMMENT '创建时间',
   `access_updatetime` int NOT NULL DEFAULT '0' COMMENT '修改时间',
   PRIMARY KEY (`access_id`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='授权信息表';
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='授权信息表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -41,7 +41,7 @@ CREATE TABLE `qf_access` (
 
 LOCK TABLES `qf_access` WRITE;
 /*!40000 ALTER TABLE `qf_access` DISABLE KEYS */;
-INSERT INTO `qf_access` VALUES (1,1,'dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b0062699999dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b00626','admin','104.22.21.13',1,1797421659,1797422737),(2,1,'c8762ceed74048bb76469d6df7399a38071569be100000c8762ceed74048bb76469d6df7399a38071569be','admin','104.22.17.223',1,1797437414,1797457495),(3,1,'b10f1c4080acb1b031df79a1844a856e875536e2100000b10f1c4080acb1b031df79a1844a856e875536e2','admin','162.158.166.226',1,1797445702,1797447902),(4,1,'be94fb73c8ccefef8f5f6c2752694386bace69d399999be94fb73c8ccefef8f5f6c2752694386bace69d3','admin','104.22.21.13',1,1797460035,1797460067),(5,1,'b29bb1f5a06032aebf7a43f5549af60a46820e18100000b29bb1f5a06032aebf7a43f5549af60a46820e18','admin','104.22.21.13',0,1797460083,1797460176),(6,1,'d84c611896589992d2c4551af9ef52da85cc4bdc100000d84c611896589992d2c4551af9ef52da85cc4bdc','admin','104.22.21.13',0,1797465682,1797472697),(7,1,'3e8e9325a387358242373a217d50e1a27ad15997999993e8e9325a387358242373a217d50e1a27ad15997','admin','104.22.21.13',0,1797481314,1797481666);
+INSERT INTO `qf_access` VALUES (1,1,'dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b0062699999dd40c7b37b22ceb9d9c9d4a0a4fc2cec54b00626','admin','104.22.21.13',1,1797421659,1797422737),(2,1,'c8762ceed74048bb76469d6df7399a38071569be100000c8762ceed74048bb76469d6df7399a38071569be','admin','104.22.17.223',1,1797437414,1797457495),(3,1,'b10f1c4080acb1b031df79a1844a856e875536e2100000b10f1c4080acb1b031df79a1844a856e875536e2','admin','162.158.166.226',1,1797445702,1797447902),(4,1,'be94fb73c8ccefef8f5f6c2752694386bace69d399999be94fb73c8ccefef8f5f6c2752694386bace69d3','admin','104.22.21.13',1,1797460035,1797460067),(5,1,'b29bb1f5a06032aebf7a43f5549af60a46820e18100000b29bb1f5a06032aebf7a43f5549af60a46820e18','admin','104.22.21.13',0,1797460083,1797460176),(6,1,'d84c611896589992d2c4551af9ef52da85cc4bdc100000d84c611896589992d2c4551af9ef52da85cc4bdc','admin','104.22.21.13',0,1797465682,1797472697),(7,1,'3e8e9325a387358242373a217d50e1a27ad15997999993e8e9325a387358242373a217d50e1a27ad15997','admin','104.22.21.13',0,1797481314,1797481666),(8,1,'ca98b6de522aec8d84c7064afd9d2f7c0f8e470199999ca98b6de522aec8d84c7064afd9d2f7c0f8e4701','admin','104.22.21.13',0,1797481868,1797481879);
 /*!40000 ALTER TABLE `qf_access` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -81,7 +81,7 @@ CREATE TABLE `qf_admin` (
 
 LOCK TABLES `qf_admin` WRITE;
 /*!40000 ALTER TABLE `qf_admin` DISABLE KEYS */;
-INSERT INTO `qf_admin` VALUES (1,'admin','9c04bae5933c326f96057bfb12d6a49508326001','cVVO','管理员','','','',0.00,1,'127.0.0.1',0,1797419800,1797481666);
+INSERT INTO `qf_admin` VALUES (1,'admin','9c04bae5933c326f96057bfb12d6a49508326001','cVVO','管理员','','','',0.00,1,'127.0.0.1',0,1797419800,1797481879);
 /*!40000 ALTER TABLE `qf_admin` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -436,7 +436,7 @@ CREATE TABLE `qf_source` (
   `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
   `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
   PRIMARY KEY (`source_id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='会议管理表';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='会议管理表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -543,7 +543,7 @@ CREATE TABLE `qf_source_log` (
 
 LOCK TABLES `qf_source_log` WRITE;
 /*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
-INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1),(5,'批量转入链接',1,0,0,0,1,'异常：fields not exists:[is_pure]','{\"type\":\"import\",\"cat\":0,\"total\":1,\"rows\":[{\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"title\":\"[1]-1duanq1by21p\",\"code\":\"sili\",\"category_name\":\"\",\"raw_link\":\"\\\"【名字】[1]-1duanq1by21p\\n【教程】https:\\/\\/sili.cc.cd\\/rule\\n\\n【百度】https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\\n【迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\\n【uc】1\\n【移动】https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12    提取码：66yt\\n【LZY百度】https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\\n【LZY夸克】https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\\n【LZY迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1  提取码：n6xa\\\"\\n\",\"pure\":0,\"links\":[{\"label\":\"百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\",\"code\":\"wiqm\"},{\"label\":\"移动\",\"url\":\"https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12\",\"code\":\"66yt\"},{\"label\":\"LZY百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"LZY夸克\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\",\"code\":\"\"},{\"label\":\"LZY迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1\",\"code\":\"n6xa\"}]}]}',1797481631,1797481631,1797481631,1,0);
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1),(5,'批量转入链接',1,0,0,0,1,'异常：fields not exists:[is_pure]','{\"type\":\"import\",\"cat\":0,\"total\":1,\"rows\":[{\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"title\":\"[1]-1duanq1by21p\",\"code\":\"sili\",\"category_name\":\"\",\"raw_link\":\"\\\"【名字】[1]-1duanq1by21p\\n【教程】https:\\/\\/sili.cc.cd\\/rule\\n\\n【百度】https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\\n【迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\\n【uc】1\\n【移动】https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12    提取码：66yt\\n【LZY百度】https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\\n【LZY夸克】https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\\n【LZY迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1  提取码：n6xa\\\"\\n\",\"pure\":0,\"links\":[{\"label\":\"百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\",\"code\":\"wiqm\"},{\"label\":\"移动\",\"url\":\"https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12\",\"code\":\"66yt\"},{\"label\":\"LZY百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"LZY夸克\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\",\"code\":\"\"},{\"label\":\"LZY迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1\",\"code\":\"n6xa\"}]}]}',1797481631,1797481895,1797481895,1,0);
 /*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
