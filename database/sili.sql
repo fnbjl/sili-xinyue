@@ -436,7 +436,7 @@ CREATE TABLE `qf_source` (
   `create_time` int NOT NULL DEFAULT '0' COMMENT '创建时间',
   `update_time` int NOT NULL DEFAULT '0' COMMENT '修改时间',
   PRIMARY KEY (`source_id`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='会议管理表';
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='会议管理表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -445,6 +445,7 @@ CREATE TABLE `qf_source` (
 
 LOCK TABLES `qf_source` WRITE;
 /*!40000 ALTER TABLE `qf_source` DISABLE KEYS */;
+INSERT INTO `qf_source` VALUES (7,'[1]-1duanq1by21p','https://pan.baidu.com/s/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili','',NULL,0,0,0,NULL,6,'',0,'[{\"label\":\"百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\",\"code\":\"wiqm\"},{\"label\":\"移动\",\"url\":\"https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12\",\"code\":\"66yt\"},{\"label\":\"LZY百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"LZY夸克\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\",\"code\":\"\"},{\"label\":\"LZY迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1\",\"code\":\"n6xa\"}]',0,'','',1,0,1797482022,1797482022);
 /*!40000 ALTER TABLE `qf_source` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -543,7 +544,7 @@ CREATE TABLE `qf_source_log` (
 
 LOCK TABLES `qf_source_log` WRITE;
 /*!40000 ALTER TABLE `qf_source_log` DISABLE KEYS */;
-INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1),(5,'批量转入链接',1,0,0,0,1,'异常：fields not exists:[is_pure]','{\"type\":\"import\",\"cat\":0,\"total\":1,\"rows\":[{\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"title\":\"[1]-1duanq1by21p\",\"code\":\"sili\",\"category_name\":\"\",\"raw_link\":\"\\\"【名字】[1]-1duanq1by21p\\n【教程】https:\\/\\/sili.cc.cd\\/rule\\n\\n【百度】https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\\n【迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\\n【uc】1\\n【移动】https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12    提取码：66yt\\n【LZY百度】https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\\n【LZY夸克】https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\\n【LZY迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1  提取码：n6xa\\\"\\n\",\"pure\":0,\"links\":[{\"label\":\"百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\",\"code\":\"wiqm\"},{\"label\":\"移动\",\"url\":\"https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12\",\"code\":\"66yt\"},{\"label\":\"LZY百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"LZY夸克\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\",\"code\":\"\"},{\"label\":\"LZY迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1\",\"code\":\"n6xa\"}]}]}',1797481631,1797481895,1797481895,1,0);
+INSERT INTO `qf_source_log` VALUES (1,'批量转入链接',1,0,0,0,1,'资源地址格式有误',NULL,1797422730,1797422730,1797422730,1,1),(5,'批量转入链接',1,1,0,0,0,'','{\"type\":\"import\",\"cat\":0,\"total\":1,\"rows\":[{\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"title\":\"[1]-1duanq1by21p\",\"code\":\"sili\",\"category_name\":\"\",\"raw_link\":\"\\\"【名字】[1]-1duanq1by21p\\n【教程】https:\\/\\/sili.cc.cd\\/rule\\n\\n【百度】https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\\n【迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\\n【uc】1\\n【移动】https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12    提取码：66yt\\n【LZY百度】https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\\n【LZY夸克】https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\\n【LZY迅雷】https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1  提取码：n6xa\\\"\\n\",\"pure\":0,\"links\":[{\"label\":\"百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1GRP6wX0pFoSEQuHDmnDtjg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOsM_k8hRZswxSsGjHM0rMQcA1?pwd=wiqm\",\"code\":\"wiqm\"},{\"label\":\"移动\",\"url\":\"https:\\/\\/yun.139.com\\/shareweb\\/#\\/w\\/i\\/2w2KJxfUVyc12\",\"code\":\"66yt\"},{\"label\":\"LZY百度\",\"url\":\"https:\\/\\/pan.baidu.com\\/s\\/1eKsK9iPIIVvz4qmmi-4Qgg?pwd=sili\",\"code\":\"sili\"},{\"label\":\"LZY夸克\",\"url\":\"https:\\/\\/pan.quark.cn\\/s\\/27c3cb324069\",\"code\":\"\"},{\"label\":\"LZY迅雷\",\"url\":\"https:\\/\\/pan.xunlei.com\\/s\\/VOxBYzxr2wvWGQuT637x38zHA1\",\"code\":\"n6xa\"}]}]}',1797481631,1797482022,1797482022,1,0);
 /*!40000 ALTER TABLE `qf_source_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
