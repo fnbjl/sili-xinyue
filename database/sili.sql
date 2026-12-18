@@ -264,7 +264,7 @@ CREATE TABLE `qf_feedback` (
   `create_time` int NOT NULL DEFAULT '0',
   `update_time` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb3 ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -273,6 +273,7 @@ CREATE TABLE `qf_feedback` (
 
 LOCK TABLES `qf_feedback` WRITE;
 /*!40000 ALTER TABLE `qf_feedback` DISABLE KEYS */;
+INSERT INTO `qf_feedback` VALUES (2,'测试123','172.71.151.63',1797610733,1797610733);
 /*!40000 ALTER TABLE `qf_feedback` ENABLE KEYS */;
 UNLOCK TABLES;
 
