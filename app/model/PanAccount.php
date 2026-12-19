@@ -19,6 +19,15 @@ class PanAccount extends QfShop
         5 => 'mobile_cookie',
     ];
 
+    /** 网盘类型 -> 默认转存目录配置键 */
+    public static $dirKeys = [
+        0 => 'quark_file',
+        1 => 'ali_file',
+        2 => 'baidu_file',
+        3 => 'uc_file',
+        4 => 'xunlei_file',
+    ];
+
     /** 网盘类型名称 */
     public static $panNames = [
         0 => '夸克网盘',
@@ -59,6 +68,14 @@ class PanAccount extends QfShop
                 $acc = self::pick($type);
                 if ($acc && trim((string)$acc['credential']) !== '') {
                     $qf[$key] = $acc['credential'];
+                    $changed = true;
+                }
+            }
+            // 每个网盘优先级最高的账号，其默认转存目录覆盖全局目录配置
+            foreach (self::$dirKeys as $type => $key) {
+                $acc = self::pick($type);
+                if ($acc && isset($acc['default_dir']) && trim((string)$acc['default_dir']) !== '') {
+                    $qf[$key] = trim((string)$acc['default_dir']);
                     $changed = true;
                 }
             }

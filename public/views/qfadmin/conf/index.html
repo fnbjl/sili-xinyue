@@ -79,7 +79,7 @@
 
 
     <!-- 添加框 -->
-    <el-dialog title="添加配置" :visible.sync="dialogFormAdd" width="800px" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="添加配置" :visible.sync="dialogFormAdd" width="800px" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formAdd" status-icon :rules="rules" ref="formAdd">
             <el-form-item label="所属分类" :label-width="formLabelWidth" prop="conf_type">
                 <el-select v-model="formAdd.conf_type" placeholder="请选择所属分类" size="medium">
@@ -138,7 +138,7 @@
         </div>
     </el-dialog>
     <!-- 修改框 -->
-    <el-dialog title="修改配置" :visible.sync="dialogFormEdit" width="800px" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="修改配置" :visible.sync="dialogFormEdit" width="800px" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formEdit" status-icon :rules="rules" ref="formEdit">
             <el-form-item label="所属分类" :label-width="formLabelWidth" prop="conf_type">
                 <el-select v-model="formEdit.conf_type" placeholder="请选择所属分类" size="medium">

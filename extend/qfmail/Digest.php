@@ -14,15 +14,23 @@ class Digest
     const SEND_HOUR = 8;
 
     /**
-     * 读取 .env 中的邮件配置
+     * 读取邮件配置：邮箱授权码优先取后台「用户需求」页面填写的值，未填写再回退 .env
      */
     public static function config()
     {
+        $pass = (string) env('MAIL_PASS', '');
+        try {
+            $dbPass = Db::name('conf')->where('conf_key', 'mail_auth_code')->value('conf_value');
+            if ($dbPass !== null && trim((string) $dbPass) !== '') {
+                $pass = trim((string) $dbPass);
+            }
+        } catch (\Throwable $e) {
+        }
         return [
             'host'      => (string) env('MAIL_HOST', ''),
             'port'      => (int) env('MAIL_PORT', 465),
             'user'      => (string) env('MAIL_USER', ''),
-            'pass'      => (string) env('MAIL_PASS', ''),
+            'pass'      => $pass,
             'secure'    => (string) env('MAIL_SECURE', 'ssl'),
             'from_name' => (string) env('MAIL_FROM_NAME', '心悦搜索'),
             'to'        => (string) env('MAIL_TO', ''),

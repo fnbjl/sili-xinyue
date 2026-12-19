@@ -1,3 +1,4 @@
+    <link rel="stylesheet" href="/static/index/xyheader.css?v=2026121906">
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,15 +6,22 @@
     {notempty name="config.app_icon"}
     <link rel="icon" href="{$config.app_icon}" />
     {/notempty}
+    <!-- xyEmojiFavicon: 浏览器标签页图标 -->
+    <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Ctext%20y='.9em'%20font-size='88'%3E%F0%9F%8E%90%3C/text%3E%3C/svg%3E">
     <meta name="renderer" content="webkit">
     <meta name="viewport" content="width=device-width,user-scalable=no,maximum-scale=1.0">
+
+    <!-- xyNoRawTpl: 首屏在样式/脚本到达前，先隐藏未编译的 {{ }} 原文与 el-* 占位块，避免刷新闪出裸模板 -->
+    <style id="xyNoRawTpl">
+        /* #app 在 app-shell 里被设成 display:flex !important，单靠 [v-cloak] 压不住，必须提权 */
+        [v-cloak]{display:none !important}
+        #app[v-cloak]{display:none !important}
+        el-dialog,el-drawer,el-overlay,el-input,el-select,el-switch,el-radio,el-checkbox,el-form,el-form-item{display:none !important}
+    </style>
     <title>{$seo_title}</title>
     <meta name="keywords" content="{$seo_keywords}" />
     <meta name="description" content="{$seo_description}" />
     <meta name="referrer" content="no-referrer">
-    <link rel="stylesheet" href="__STATIC__/news/common/static/css/index.min.css">
-    <link rel="stylesheet" href="__STATIC__/news/common/static/css/app.css?v=202611300011">
-    <link rel="stylesheet" href="__STATIC__/news/common/static/css/m.css?v=202611300011">
     
     {$config.seo_statistics|raw}
     
@@ -26,3 +34,117 @@
         }
         {$config.home_css}
     </style>
+<script>
+/* xyAxiosShim: 页面没加载到 axios 时用 fetch 顶替，避免各处 axios.get/post 直接报错（测活/获取资源都依赖它） */
+(function () {
+    if (window.axios && typeof window.axios.post === 'function') return;
+    function toQuery(p) {
+        if (!p) return '';
+        var q = [];
+        for (var k in p) { if (Object.prototype.hasOwnProperty.call(p, k) && p[k] !== undefined && p[k] !== null) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(p[k])); }
+        return q.length ? ('?' + q.join('&')) : '';
+    }
+    function req(method, url, data, opt) {
+        opt = opt || {};
+        var to = opt.timeout || 60000;
+        return new Promise(function (resolve, reject) {
+            var ctl = null;
+            try { if (window.AbortController) ctl = new AbortController(); } catch (e) { }
+            var timer = setTimeout(function () {
+                try { if (ctl) ctl.abort(); } catch (e) { }
+                reject({ code: 'ECONNABORTED', message: 'timeout' });
+            }, to);
+            var body = (method === 'POST') ? JSON.stringify(data || {}) : null;
+            fetch(url, {
+                method: method,
+                credentials: 'same-origin',
+                headers: (method === 'POST') ? { 'Content-Type': 'application/json' } : {},
+                body: body,
+                signal: ctl ? ctl.signal : undefined
+            }).then(function (r) {
+                return r.text().then(function (t) {
+                    clearTimeout(timer);
+                    var j = null;
+                    try { j = JSON.parse(t); } catch (e) { j = t; }
+                    if (r.ok) { resolve({ data: j, status: r.status }); }
+                    else { reject({ response: { status: r.status, data: j } }); }
+                });
+            }).catch(function (e) {
+                clearTimeout(timer);
+                reject((e && e.response) ? e : { message: 'network', error: e });
+            });
+        });
+    }
+    window.axios = {
+        post: function (url, data, opt) { return req('POST', url, data, opt); },
+        get: function (url, opt) { return req('GET', url + toQuery(opt && opt.params), null, opt); }
+    };
+})();
+</script>
+<style id="xy-yyg-card-css">
+/* ===== 搜索结果卡片样式（20261218b：虚线分隔、无外框、字号还原） ===== */
+.Ebox .list .xy-card {
+    display: block !important;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed #e6e6e6;
+    border-radius: 0;
+    padding: 15px 0;
+    margin: 0;
+    transition: none;
+    text-align: left;
+}
+.Ebox .list .xy-card:last-child { border-bottom: none; }
+.Ebox .list .xy-card:hover { border-bottom-color: #e6e6e6; transform: none; }
+.xy-card-top { display: flex; align-items: flex-start; gap: 8px; }
+.xy-card-title {
+    flex: 1; min-width: 0;
+    font-size: 15px; line-height: 1.4; font-weight: bold;
+    color: #000; white-space: normal; word-break: break-all;
+    overflow: visible; cursor: pointer; padding-bottom: 4px;
+}
+.xy-card-btn {
+    flex: none; white-space: nowrap; align-self: center;
+    border: 1px solid transparent; border-radius: 7px;
+    padding: 8px 16px; font-size: 14px; font-weight: 600; line-height: 1.5;
+    cursor: pointer; font-family: inherit;
+    background: linear-gradient(135deg, #E8A547 0%, #F0C674 100%);
+    color: #1a1206; transition: filter .15s;
+}
+.xy-card-btn:hover { filter: brightness(1.08); }
+.xy-card-meta {
+    color: #999; font-size: 13px; margin-top: 8px;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+}
+.xy-tag {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 12px; line-height: 1.3; padding: 2px 8px;
+    border-radius: 6px; white-space: nowrap; border: 1px solid transparent;
+}
+.xy-tag-pan { background: rgba(232,165,71,.15); color: #b8761f; border-color: rgba(232,165,71,.28); font-weight: 600; }
+.xy-tag-valid { background: rgba(60,180,90,.12); color: #2e9d54; border-color: rgba(60,180,90,.25); font-weight: 600; }
+.xy-tag-invalid { background: rgba(245,108,108,.10); color: #f56c6c; border-color: rgba(245,108,108,.25); font-weight: 600; }
+.xy-tag-grey { background: rgba(128,128,128,.08); color: #999; border-color: #e6e6e6; }
+    .xy-src { background: rgba(43,92,255,.08); color: #2b5cff; border-color: rgba(43,92,255,.30); }
+    .xy-code { background: rgba(230,0,0,.08); color: #e60000; border-color: rgba(230,0,0,.25); font-weight: 600; }
+</style>
+<style>
+/* ===== 云影阁风格弹窗样式（20261218） ===== */
+.xySuccessDialog .el-dialog__header { padding-bottom: 0; }
+    .xySuccessDialog .el-dialog__body { padding: 8px 2px 4px; }
+    .xy-ok-title { font-size: 19px; margin: 0 0 6px; color: #18a058; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .xy-ok-hint { font-size: 11px; font-weight: 500; color: #18a058; white-space: nowrap; margin-left: auto; }
+    .xy-ok-sub { color: #888; font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+    .xy-linkbox { background: #f6f7f9; border: 1px solid #e6e8ec; border-radius: 12px; padding: 14px 14px 10px; margin: 12px 0; }
+    .xy-linkbox + .xy-linkbox { margin-top: 8px; }
+    .xy-lab { font-size: 12px; color: #909399; margin-bottom: 6px; }
+    .xy-u { font-size: 14px; color: #2b5cff; line-height: 1.55; word-break: break-all; user-select: all; }
+    .xy-c { font-size: 14px; color: #e60000; margin-top: 8px; font-weight: 700; }
+    .xy-acts { display: flex; gap: 10px; margin-top: 12px; }
+    .xy-btn { flex: 1; display: block; text-align: center; padding: 11px 8px; border-radius: 10px; border: 1px solid #2b5cff; background: #2b5cff; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; line-height: 1.3; }
+    .xy-btn.ghost { background: #fff; color: #2b5cff; }
+    .xy-btn.close { background: #f2f3f5; border-color: #f2f3f5; color: #606266; }
+    .xy-err { padding: 16px 0 4px; color: #f56c6c; font-size: 14px; }
+</style>

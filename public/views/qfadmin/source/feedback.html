@@ -5,6 +5,19 @@
     <title>{$node.node_title}</title>
     {include file="common/header"/}
 
+    <div style="margin-bottom:18px;padding:18px 20px;background:#fff;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.05);">
+        <div style="font-size:15px;font-weight:600;color:#333;margin-bottom:12px;">需求汇总邮件设置</div>
+        <el-form :inline="true" style="margin-bottom:0;">
+            <el-form-item label="邮箱授权码">
+                <el-input v-model="mailForm.mail_auth_code" placeholder="请输入发信邮箱 SMTP 授权码" show-password clearable style="width:340px;"></el-input>
+            </el-form-item>
+            <el-form-item>
+                <el-button type="primary" :loading="mailSaving" @click="saveMailConfig">保存授权码</el-button>
+            </el-form-item>
+        </el-form>
+        <div style="font-size:12px;color:#999;line-height:1.5;">用于每天汇总发送用户需求邮件，修改后立即生效。</div>
+    </div>
+
     <el-table :data="dataList.data"  v-loading="loading">
         <el-table-column prop="id" label="ID" align="center" width="100">
         </el-table-column>
@@ -30,6 +43,10 @@
                 return {
                     loading: true,
                     dataList: [],
+                    mailSaving: false,
+                    mailForm: {
+                        mail_auth_code: ''
+                    },
                     form: {
                         page: 1,
                         per_page: 10,
@@ -39,8 +56,39 @@
             },
             created() {
                 this.getList();
+                this.getMailConfig();
             },
             methods: {
+                getMailConfig() {
+                    var that = this;
+                    axios.post('/admin/feedback/getMailConfig', PostBase)
+                        .then(function (response) {
+                            if (response.data.code == CODE_SUCCESS) {
+                                that.mailForm.mail_auth_code = response.data.data.mail_auth_code || '';
+                            }
+                        });
+                },
+                saveMailConfig() {
+                    var that = this;
+                    if (!that.mailForm.mail_auth_code || !that.mailForm.mail_auth_code.trim()) {
+                        that.$message.error('请输入邮箱授权码');
+                        return;
+                    }
+                    that.mailSaving = true;
+                    axios.post('/admin/feedback/saveMailConfig', Object.assign({}, PostBase, { mail_auth_code: that.mailForm.mail_auth_code.trim() }))
+                        .then(function (response) {
+                            that.mailSaving = false;
+                            if (response.data.code == CODE_SUCCESS) {
+                                that.$message.success('授权码已保存');
+                            } else {
+                                that.$message.error(response.data.message || '保存失败');
+                            }
+                        })
+                        .catch(function () {
+                            that.mailSaving = false;
+                            that.$message.error('服务器内部错误');
+                        });
+                },
                 handleSizeChange(per_page) {
                     this.form.per_page = per_page;
                     this.getList();

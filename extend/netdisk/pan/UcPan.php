@@ -222,7 +222,7 @@ class UcPan extends BasePan
     public function getShareSave($pwd_id,$stoken,$fid_list,$fid_token_list)
     {
         $to_pdir_fid = Config('qfshop.uc_file'); //默认存储路径
-        if($this->expired_type == 2){
+        if($this->expired_type != 1){
             $to_pdir_fid = Config('qfshop.uc_file_time'); //临时资源路径
         }
         $urlData =  array(

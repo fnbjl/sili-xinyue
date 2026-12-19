@@ -47,6 +47,7 @@ class Transfer
             'url' => $url,
             'code' => $urlData['code'] ?? input('code') ?? '',
             'expired_type' => $urlData['expired_type'] ?? input('expired_type') ?? 1,
+            'expire_days' => $urlData['expire_days'] ?? input('expire_days') ?? 0,
             'ad_fid' => $urlData['ad_fid'] ?? input('ad_fid') ?? "",
             'stoken' => $urlData['stoken'] ?? '',
         ];

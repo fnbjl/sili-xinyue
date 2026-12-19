@@ -43,7 +43,7 @@
 
 
     <!-- 添加框 -->
-    <el-dialog title="添加用户组" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="添加用户组" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formAdd" status-icon :rules="rules" ref="formAdd">
             <el-form-item label="组名称" :label-width="formLabelWidth" prop="group_name">
                 <el-input size="medium" autocomplete="off" v-model="formAdd.group_name"></el-input>
@@ -57,7 +57,7 @@
         </div>
     </el-dialog>
     <!-- 修改框 -->
-    <el-dialog title="修改用户组" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="修改用户组" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formEdit" status-icon :rules="rules" ref="formEdit">
             <el-form-item label="组名称" :label-width="formLabelWidth" prop="group_name">
                 <el-input size="medium" autocomplete="off" v-model="formEdit.group_name"></el-input>
@@ -72,7 +72,7 @@
     </el-dialog>
     <!-- 授权框 -->
     <el-dialog class="pub_dialog" title="用户组授权" :visible.sync="dialogFormAuth" :modal-append-to-body='false' append-to-body
-        width="60%" :close-on-click-modal='false'>
+        width="60%" :close-on-click-modal='true'>
         <div style="padding: 10px 30px;">
             <el-tree :data="nodeList" @check="currentChecked" show-checkbox node-key="node_id" :props="defaultProps" :default-checked-keys="defaultkeys"></el-tree>
         </div>

@@ -120,7 +120,9 @@ class QuarkPlugin
 
     function processSingleData($value, $logId = 0, $total_result = 0, $isType = 0, $idx = -1)
     {
-        $__dtype = (!empty($value['links']) && is_array($value['links']) && count($value['links']) > 1) ? 6 : determineIsType($value['url']);
+        $__hasOverride = isset($value['is_type_override']) && $value['is_type_override'] !== '' && $value['is_type_override'] !== null;
+        $__override = $__hasOverride ? (int)$value['is_type_override'] : null;
+        $__dtype = $__hasOverride ? $__override : ((!empty($value['links']) && is_array($value['links']) && count($value['links']) > 1) ? 6 : determineIsType($value['url']));
         $detail = $this->model->where('title', $value['title'])->where('is_type', $__dtype)->find();
         if (!empty($detail)) {
             if (!empty($logId)) {
@@ -135,15 +137,28 @@ class QuarkPlugin
             $title = trim((string)($value['title'] ?? ''));
             if ($title === '') { $title = '未命名合集'; }
             $firstUrl = (string)$value['url'];
+            $multiUrl = !empty($value['raw_link']) ? (string)$value['raw_link'] : '';
+            if ($multiUrl === '' && !empty($value['links']) && is_array($value['links'])) {
+                $__parts = [];
+                foreach ($value['links'] as $__lk) {
+                    if (is_array($__lk)) { $__parts[] = (string)($__lk['url'] ?? ''); }
+                    elseif (is_string($__lk)) { $__parts[] = $__lk; }
+                }
+                $multiUrl = implode("\n", array_filter($__parts));
+            }
+            if ($multiUrl === '') { $multiUrl = $firstUrl; }
             $source_category_id = $value['source_category_id'] ?? $this->source_category_id;
             $this->model->insertGetId([
                 'title' => $title,
-                'url' => $firstUrl,
-                'is_type' => 6,
+                'url' => $multiUrl,
+                'is_type' => $__hasOverride ? $__override : 6,
                 'code' => '',
                 'is_pure' => 0,
                 'links' => json_encode($value['links'], JSON_UNESCAPED_UNICODE),
                 'source_category_id' => $source_category_id,
+                'remark' => (string)($value['remark'] ?? ''),
+                'description' => (string)($value['description'] ?? ''),
+                'vod_content' => (string)($value['vod_content'] ?? ''),
                 'create_time' => time(),
                 'update_time' => time(),
             ]);
@@ -192,9 +207,12 @@ class QuarkPlugin
         $data = [
             "title" => $title,
             "url" => $saveUrl,
-            "is_type" => (isset($value['pure']) && (int)$value['pure'] == 0) ? 6 : determineIsType($res['data']['share_url']),
+            "is_type" => $__hasOverride ? $__override : ((isset($value['pure']) && (int)$value['pure'] == 0) ? 6 : determineIsType($res['data']['share_url'])),
             "code" => $res['data']['code'] ?? $value['code'] ?? '',
             "source_category_id" => $source_category_id,
+            "remark" => (string)($value['remark'] ?? ''),
+            "description" => (string)($value['description'] ?? ''),
+            "vod_content" => (string)($value['vod_content'] ?? ''),
             "is_pure" => isset($value['pure']) ? (int)$value['pure'] : 1,
             "update_time" => time(),
             "create_time" => time(),

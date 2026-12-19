@@ -1,9 +1,6 @@
-<script src="__STATIC__/news/common/static/js/vue.global.min.js"></script>
-<script src="__STATIC__/news/common/static/js/index.full.min.js"></script>
-<script src="__STATIC__/news/common/static/js/axios.min.js"></script>
-<script src="__STATIC__/news/common/static/js/qrcanvas@3.js"></script>
+<script src="__STATIC__/news/common/static/js/bundle.min.js?v=2026121906"></script>
 <script>
-    const { createApp, ref, onMounted, onUnmounted } = Vue;
+    const { createApp, ref, onMounted, onUnmounted, computed } = Vue;
     const { ElButton, ElMessage  } = ElementPlus;
     const app = createApp({
         setup() {
@@ -22,6 +19,46 @@
             const newList = ref([]);
             const QList = ref([]);
             const QLoading = ref(false);
+            // QStarted: 是否已发起过一次全网搜索（用于避免首屏未开始搜时误显示「暂无结果」）
+            const QStarted = ref(false);
+            // QSearching: 全网搜索请求仍在进行中（SSE 未结束），此时只显示「搜索中」，不显示「暂无结果」
+            const QSearching = ref(false);
+            // badTipN: 本次结果中被隐藏（缓存判定失效）的条数，>0 时在结果下方提示
+            const badTipN = ref(0);
+            // QCostMs: 本次全网搜索耗时（SSE 开始 → [DONE]，毫秒）
+            const QCostMs = ref(0);
+            // QTypeCount: 当前结果里出现的网盘类型数
+            const QTypeCount = computed(() => {
+                var seen = {}, n = 0;
+                (QList.value || []).forEach(function (x) { var t = String(x && x.is_type); if (!seen[t]) { seen[t] = 1; n++; } });
+                return n;
+            });
+            // shortSrc: 搜索源标签压缩显示（tg: 前缀不占位数；频道名 > 6 位时取前 4 + · + 后 2）
+            const shortSrc = (s) => {
+                var v = String(s === undefined || s === null ? '' : s).trim();
+                if (!v) { return ''; }
+                var pre = '';
+                var body = v;
+                var _m = v.match(/^(tg|api|插件|kk|yx):/i);
+                if (_m) { pre = _m[1] + ':'; body = v.slice(pre.length); }
+                if (body.length <= 6) { return pre + body; }
+                return pre + body.slice(0, 4) + '·' + body.slice(-2);
+            };
+            // fmtDate: 结果发布时间统一显示为 YYYY-MM-DD（上游给的是 ISO 时间）
+            const fmtDate = (d) => {
+                if (d === undefined || d === null || d === '') { return ''; }
+                var s = String(d).trim();
+                if (!s) { return ''; }
+                var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (m) { return m[1] + '-' + m[2] + '-' + m[3]; }
+                var t = Date.parse(s.replace(' ', 'T'));
+                if (!isNaN(t)) {
+                    var dt = new Date(t);
+                    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+                    return dt.getFullYear() + '-' + p(dt.getMonth() + 1) + '-' + p(dt.getDate());
+                }
+                return s.slice(0, 10);
+            };
             const freqNotice = ref(false);
             const freqLeft = ref(0);
             const localHasData = ref(true);
@@ -51,10 +88,6 @@
                     ? Math.min((scrollTop - scrollThreshold.value) / 100, 1)
                     : Math.max(1 - (scrollThreshold.value - scrollTop) / 100, 0);
     
-                const boxElement = document.querySelector('.listBox .screen .fixed .box');
-                if (boxElement && boxElement.style.display === 'block' && is_m.value) {
-                    boxElement.style.display = 'none'; // 隐藏元素
-                }
             };
 
             // 搜索按钮点击事件
@@ -69,6 +102,12 @@
                 const targetUrl = `/s/${encodeURIComponent(__kw)}.html`;
             try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { }
                 try { sessionStorage.setItem('qtrigger', '1') } catch (e) { }
+                // 同一关键词已在搜索页：同页直接重搜（不整页刷新，点下立刻开始）
+                try {
+                    if (/^\/s\/[^/]+\.html$/.test(window.location.pathname) && typeof window.xyReforceSearch === 'function' && window.xyReforceSearch(__kw)) {
+                        return;
+                    }
+                } catch (e) { }
                 window.location.href = targetUrl;
             };
             
@@ -100,6 +139,8 @@
             }
             
             const changeBtn = (e) => {
+                // 本地搜翻页：不刷新页面，AJAX 取数据直接换结果（全网搜仍走原逻辑）
+                try { if (typeof window.xyLocalPageGo === 'function' && window.xyLocalPageGo(e)) { return; } } catch (err) { }
                 const category_id = `{$category_id}`;
                 if(category_id){
                     window.location.href = `/s/${keyword.value}-${e}-${category_id}.html`;
@@ -152,18 +193,6 @@
                 }
             }
             
-            const selectBtn = () => {
-                if(!is_m.value) return;
-                const boxElement = document.querySelector('.listBox .screen .fixed .box');
-                if (!boxElement) { return; }
-                // 切换 display 属性，显示或隐藏
-                if (boxElement.style.display === 'none' || boxElement.style.display === '') {
-                    boxElement.style.display = 'block'; // 显示
-                } else {
-                    boxElement.style.display = ''; // 隐藏
-                }
-            }
-            
             const handleDeviceType = () => {
                 const isMobile = window.matchMedia('(max-width: 768px)').matches;
                 if (isMobile) {
@@ -177,6 +206,39 @@
                 }
             };
 
+
+            // 全网搜空结果时：统计其他有结果的网盘类型，方便一键切换
+            const PAN_LABELS = { 0: '夸克网盘', 2: '百度网盘', 3: 'UC网盘', 4: '迅雷云盘', 5: '移动云盘', 8: '磁力链接', 1: '阿里云盘', 6: '合集网盘', 7: '本地', 9: '其他网盘' };
+            const allResultCount = computed(() => {
+                // 先读取响应式变量建立依赖：QList/is_type 变化时重新计算（allStore 在 list.html 的脚本里，footer 先执行时还拿不到）
+                var __dep = QList.value.length + Number(is_type.value) + 1;
+                try {
+                    if (typeof allStore !== 'undefined' && allStore && allStore.kw === keyword.value) return allStore.list.length;
+                } catch (e) { }
+                return 0;
+            });
+            const otherPanTypes = computed(() => {
+                // 先读取响应式变量建立依赖，避免首次渲染时 allStore 尚未初始化导致结果被永久缓存为空
+                var __dep2 = QList.value.length + Number(is_type.value) + 1;
+                try {
+                    if (typeof allStore === 'undefined' || !allStore || allStore.kw !== keyword.value) return [];
+                    var counts = {};
+                    allStore.list.forEach(function (x) {
+                        var t = Number(x.is_type);
+                        if (t === Number(is_type.value)) return;
+                        counts[t] = (counts[t] || 0) + 1;
+                    });
+                    return Object.keys(counts).map(function (t) {
+                        return { type: Number(t), label: PAN_LABELS[t] || '其他网盘', count: counts[t] };
+                    }).sort(function (a, b) { return b.count - a.count; });
+                } catch (e) { return []; }
+            });
+
+            // 标签逐字拆分，用于弹窗内网盘/提取码标签两端对齐
+            const splitLabel = (s) => Array.from(String(s || '链接'));
+
+            // 模板里点击网盘类型切换（调用 list.html 里的全局 setType）
+            const setType = (t) => { if (typeof window.setType === 'function') window.setType(t); };
 
             // 组件挂载时添加滚动监听
             onMounted(() => {
@@ -193,9 +255,17 @@
             });
 
             // 返回数据和方法
-            return { elementOpacity, scrollThreshold, keyword, searchBtn, rankList,newList, setnum, qcodeVisible, layerVisible, content, saveBtn, rankDj,goLink,changeBtn,copyText,drawer,selectBtn,is_m,QList,QLoading,freqNotice,freqLeft,localHasData,total_result,currentSource,dialogUrl,dialogLoading,dialogItem,is_type,pc_type };
+            return { elementOpacity, scrollThreshold, keyword, searchBtn, rankList,newList, setnum, qcodeVisible, layerVisible, content, saveBtn, rankDj,goLink,changeBtn,copyText,drawer,is_m,QList,QLoading,QStarted,QSearching,badTipN,QCostMs,QTypeCount,freqNotice,freqLeft,localHasData,total_result,currentSource,dialogUrl,dialogLoading,dialogItem,is_type,pc_type,otherPanTypes,allResultCount,setType,splitLabel,fmtDate,shortSrc };
         }
     })
     .use(ElementPlus) // 使用 Element Plus
     .mount('#app'); // 挂载 Vue 实例
+</script>
+<script>
+/* 线路健康惰性复检：搜索页打开 10 秒后静默触发一次，服务端 60 分钟内只真正执行一次 */
+(function () {
+    setTimeout(function () {
+        try { fetch('/api/other/recheck', { cache: 'no-store' }).catch(function () {}); } catch (e) {}
+    }, 10000);
+}());
 </script>

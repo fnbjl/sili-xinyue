@@ -6,14 +6,138 @@
 </div>
 </body>
 {include file="component/view"/}
-<script src="/static/admin/js/vue-2.6.10.min.js"></script>
-<script src="/static/admin/js/axios.min.js"></script>
-<script src="/static/admin/js/element.js"></script>
-<script src="/static/admin/js/YAdmin.js"></script>
-<script src="/static/admin/js/SkuForm.umd.js"></script>
-<script src="/static/admin/UEditor/vue-ueditor-wrap.min.js"></script>
-<script src="/static/admin/UEditor/ueditor.config.js"></script>
-<script src="/static/admin/UEditor/ueditor.all.js"></script>
-<script src="/static/admin/js/component.js"></script>
-<script src="/static/admin/js/Sortable.min.js"></script>
-<script src="/static/admin/js/vuedraggable.umd.min.js"></script>
+
+<script>
+/* xyPjax v1: 后台菜单无刷新切换（20261218）
+   点菜单不再整页跳转：悬停预取目标页，点击时原地替换 #app 内容并重新挂载 Vue。
+   异常自动回退整页跳转；控制台执行 window.__xyPjaxOff=true 可临时禁用。 */
+(function () {
+    if (window.__xyPjaxLoaded) return;
+    window.__xyPjaxLoaded = true;
+    var CACHE = {};
+    var TTL = 10 * 60 * 1000;
+    var MARK = 'data-xy-pjax';
+    var EXCLUDE = /login|logout|clean|download|export/i;
+
+    function getUrl(el) {
+        var oc = el.getAttribute && el.getAttribute('onclick') || '';
+        var m = oc.match(/location\.href\s*=\s*(['"])([^'"]+)\1/);
+        return m ? m[2] : '';
+    }
+    function okUrl(u) {
+        if (!u || /^(javascript:|#)/i.test(u) || EXCLUDE.test(u)) return false;
+        if (u.charAt(0) === '/') return true;
+        return u.indexOf(location.origin) === 0;
+    }
+    function getHtml(url, cb) {
+        var c = CACHE[url];
+        if (c && Date.now() - c.t < TTL) return cb(c.html);
+        var x = new XMLHttpRequest();
+        x.open('GET', url, true);
+        x.onload = function () {
+            if (x.status === 200) { CACHE[url] = { html: x.responseText, t: Date.now() }; cb(x.responseText); }
+            else location.href = url;
+        };
+        x.onerror = function () { location.href = url; };
+        x.send();
+    }
+    function applyStyles(doc) {
+        var head = document.head;
+        Array.prototype.forEach.call(head.querySelectorAll('style[' + MARK + ']'), function (s) {
+            s.parentNode.removeChild(s);
+        });
+        Array.prototype.forEach.call(doc.querySelectorAll('head style'), function (s) {
+            var c = s.cloneNode(true);
+            c.setAttribute(MARK, '1');
+            head.appendChild(c);
+        });
+    }
+    function runScripts(doc) {
+        var executed = {};
+        Array.prototype.forEach.call(document.querySelectorAll('script[src]'), function (s) {
+            executed[s.getAttribute('src')] = 1;
+        });
+        Array.prototype.forEach.call(doc.querySelectorAll('script'), function (old) {
+            var s = document.createElement('script');
+            if (old.src) {
+                if (executed[old.src]) return;
+                executed[old.src] = 1;
+                s.src = old.src;
+            } else {
+                s.textContent = old.textContent;
+            }
+            document.body.appendChild(s);
+        });
+    }
+    function swap(url, html, push) {
+        try {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var nxt = doc.getElementById('app');
+            var cur = document.getElementById('app');
+            // 目标页不是标准后台页（如登录页）→ 直接整页跳
+            if (!nxt || !cur || !doc.querySelector('el-header')) { location.href = url; return; }
+            try { if (window.app && window.app.$destroy) window.app.$destroy(); } catch (e) { }
+            applyStyles(doc);
+            cur.innerHTML = nxt.innerHTML;
+            if (doc.title) document.title = doc.title;
+            runScripts(doc);
+            if (push !== false) { try { history.pushState({ xy: 1 }, '', url); } catch (e) { } }
+            window.scrollTo(0, 0);
+        } catch (e) {
+            location.href = url;
+        }
+    }
+    function go(url, push) {
+        if (!okUrl(url)) { location.href = url; return; }
+        getHtml(url, function (html) { swap(url, html, push); });
+    }
+    // 点击拦截（捕获阶段，阻止原 onclick 的 location.href）
+    document.addEventListener('click', function (e) {
+        if (window.__xyPjaxOff) return;
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        var el = e.target;
+        while (el && el !== document) {
+            if (el.getAttribute) {
+                var u = getUrl(el);
+                if (!u && el.tagName === 'A') u = el.getAttribute('href') || '';
+                if (u && okUrl(u)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    go(u, true);
+                    return;
+                }
+            }
+            el = el.parentNode;
+        }
+    }, true);
+    // 悬停预取：菜单悬停就偷偷加载目标页，点击时零等待
+    document.addEventListener('mouseover', function (e) {
+        if (window.__xyPjaxOff) return;
+        var el = e.target;
+        while (el && el !== document) {
+            if (el.getAttribute && /location\.href/.test(el.getAttribute('onclick') || '')) {
+                var u = getUrl(el);
+                if (okUrl(u) && !CACHE[u]) { getHtml(u, function () { }); }
+                return;
+            }
+            el = el.parentNode;
+        }
+    }, true);
+    // 前进/后退
+    window.addEventListener('popstate', function () {
+        go(location.pathname + location.search + location.hash, false);
+    });
+})();
+</script>
+
+<script src="/static/admin/js/vue-2.6.10.min.js?v=2026121906"></script>
+<script src="/static/admin/js/axios.min.js?v=2026121906"></script>
+<script src="/static/admin/js/element.js?v=2026121906"></script>
+<script src="/static/admin/js/YAdmin.js?v=2026121906"></script>
+<script src="/static/admin/js/SkuForm.umd.js?v=2026121906"></script>
+<script src="/static/admin/UEditor/vue-ueditor-wrap.min.js?v=2026121906"></script>
+<script src="/static/admin/UEditor/ueditor.config.js?v=2026121906"></script>
+<script src="/static/admin/UEditor/ueditor.all.js?v=2026121906"></script>
+<script src="/static/admin/js/component.js?v=2026121906"></script>
+<script src="/static/admin/js/Sortable.min.js?v=2026121906"></script>
+<script src="/static/admin/js/vuedraggable.umd.min.js?v=2026121906"></script>

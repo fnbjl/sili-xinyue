@@ -134,17 +134,31 @@
         </el-table-column>
         <el-table-column prop="source_id" label="ID" width="80">
         </el-table-column>
-        <el-table-column prop="title" label="资源名称">
+        <el-table-column prop="title" label="资源名称" width="200">
+            <template slot-scope="scope">
+                <el-tooltip placement="top" :open-delay="150">
+                    <div slot="content" style="white-space:pre-line;word-break:break-all;max-width:520px;max-height:360px;overflow:auto;line-height:1.7;">{{ scope.row.title }}</div>
+                    <span style="cursor:default;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ scope.row.title }}</span>
+                </el-tooltip>
+            </template>
         </el-table-column>
         <el-table-column prop="source_category_id_name" label="资源分类">
         </el-table-column>
-        <el-table-column label="资源地址" align="center">
+        <el-table-column label="资源地址" align="center" width="220">
             <template slot-scope="scope">
-                <span v-if="scope.row.is_pure == 0">多条链接（{{ (scope.row.url.split('\n').filter(function(s){return s.trim();})).length }}条）</span>
-                <span v-else>{{ scope.row.url }}</span>
+                <el-tooltip placement="top" :open-delay="150">
+                    <div slot="content" style="white-space:pre-line;word-break:break-all;max-width:520px;max-height:360px;overflow:auto;line-height:1.7;">{{ scope.row.url }}</div>
+                    <span style="cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" v-if="scope.row.is_pure == 0">多条链接（{{ netdiskLinkCount(scope.row.url) }}条）</span>
+                    <span style="cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" v-else>{{ scope.row.url }}</span>
+                </el-tooltip>
             </template>
         </el-table-column>
-        <el-table-column prop="description" label="备注" show-overflow-tooltip>
+        <el-table-column prop="description" label="关键词搜索" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="remark" label="备注" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="vod_content" label="资源描述" min-width="180" show-overflow-tooltip>
+            <template slot-scope="scope">{{ scope.row.vod_content || '-' }}</template>
         </el-table-column>
         <el-table-column label="挂载网盘" align="center" width="120">
             <template slot-scope="scope">{{ typeName(scope.row.is_type) }}</template>
@@ -179,7 +193,7 @@
 
     <!-- 添加框 -->
     <el-dialog title="添加资源" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false' width="680px">
+        :close-on-click-modal='true' width="680px">
         <el-form :model="formAdd" :rules="rules" ref="formAdd">
             <el-form-item prop="source_category_id" label="资源分类" :label-width="formLabelWidth">
                 <el-select size="medium" v-model="formAdd.source_category_id" placeholder="请选择分类">
@@ -202,6 +216,23 @@
                 <el-input type="textarea" :rows="5" size="medium" autocomplete="off" placeholder=""
                     v-model="formAdd.vod_content"></el-input>
             </el-form-item>
+            <el-form-item label="备注" :label-width="formLabelWidth">
+                <el-input type="textarea" :rows="3" size="medium" autocomplete="off" placeholder="请输入备注"
+                    v-model="formAdd.remark"></el-input>
+            </el-form-item>
+            <el-form-item label="挂载网盘" :label-width="formLabelWidth">
+                <el-select size="medium" v-model="formAdd.is_type" placeholder="留空则按链接自动识别" clearable style="width:100%;">
+                    <el-option label="夸克网盘" :value="0"></el-option>
+                    <el-option label="阿里云盘" :value="1"></el-option>
+                    <el-option label="百度网盘" :value="2"></el-option>
+                    <el-option label="UC网盘" :value="3"></el-option>
+                    <el-option label="迅雷网盘" :value="4"></el-option>
+                    <el-option label="移动云盘" :value="5"></el-option>
+                    <el-option label="合集网盘" :value="6"></el-option>
+                    <el-option label="本地" :value="7"></el-option>
+                    <el-option label="其他网盘" :value="9"></el-option>
+                </el-select>
+            </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">
             <el-button type="primary" @click="postAdd()">确认添加</el-button>
@@ -209,7 +240,7 @@
     </el-dialog>
     <!-- 修改框 -->
     <el-dialog title="修改资源" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false' width="680px">
+        :close-on-click-modal='true' width="680px">
         <el-form :model="formEdit" :rules="rules" ref="formEdit">
             <el-form-item prop="source_category_id" label="资源分类" :label-width="formLabelWidth">
                 <el-select size="medium" v-model="formEdit.source_category_id" placeholder="请选择分类" clearable>
@@ -232,6 +263,23 @@
                 <el-input type="textarea" :rows="5" size="medium" autocomplete="off" placeholder=""
                     v-model="formEdit.vod_content"></el-input>
             </el-form-item>
+            <el-form-item label="备注" :label-width="formLabelWidth">
+                <el-input type="textarea" :rows="3" size="medium" autocomplete="off" placeholder="请输入备注"
+                    v-model="formEdit.remark"></el-input>
+            </el-form-item>
+            <el-form-item label="挂载网盘" :label-width="formLabelWidth">
+                <el-select size="medium" v-model="formEdit.is_type" placeholder="留空则按链接自动识别" clearable style="width:100%;">
+                    <el-option label="夸克网盘" :value="0"></el-option>
+                    <el-option label="阿里云盘" :value="1"></el-option>
+                    <el-option label="百度网盘" :value="2"></el-option>
+                    <el-option label="UC网盘" :value="3"></el-option>
+                    <el-option label="迅雷网盘" :value="4"></el-option>
+                    <el-option label="移动云盘" :value="5"></el-option>
+                    <el-option label="合集网盘" :value="6"></el-option>
+                    <el-option label="本地" :value="7"></el-option>
+                    <el-option label="其他网盘" :value="9"></el-option>
+                </el-select>
+            </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">
             <el-button type="primary" @click="postEdit()">确认修改</el-button>
@@ -240,7 +288,7 @@
 
     <!-- 夸克导入数据 -->
     <el-dialog title="导入资源" :visible.sync="dialogImport" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false' width="600px">
+        :close-on-click-modal='true' width="600px">
         <el-form :model="Importform">
             <el-form-item prop="source_category_id" label="资源分类" label-width="90px">
                 <el-select size="medium" v-model="Importform.source_category_id" placeholder="请选择分类" clearable>
@@ -276,7 +324,7 @@
 
     <!-- 导入结果全量预览 -->
     <el-dialog title="导入结果预览" :visible.sync="previewAllVisible" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false' width="720px">
+        :close-on-click-modal='true' width="720px">
         <div style="max-height: 460px; overflow-y: auto;">
             <div v-for="(p, i) in importPreviewList" :key="i"
                 style="padding: 6px 0; border-bottom: 1px dashed #eee; font-size: 13px;">
@@ -294,8 +342,9 @@
 
     <!-- 批量导入数据 -->
     <el-dialog title="导入资源" :visible.sync="dialogBatch" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false' width="790px">
+        :close-on-click-modal='true' width="790px">
         <el-form :model="Batchform">
+            
             <el-form-item prop="type" label="选择方式" label-width="70px">
                 <el-radio-group v-model="Batchform.type">
                     <el-radio-button :label="1">直接导入</el-radio-button>
@@ -309,23 +358,45 @@
                     的网盘资源(一次最多可以上传500条资源)</span>
             </el-form-item>
             <el-form-item prop="source_category_id" label="资源分类" label-width="70px" v-if="Batchform.type">
-                <el-select size="medium" v-model="Batchform.source_category_id" placeholder="请选择分类" clearable>
+                <el-select size="medium" v-model="Batchform.source_category_id" placeholder="可多选分类（每个分类各生成一条）" clearable multiple collapse-tags style="width:100%;">
                     <el-option v-for="item in category" :key="item.source_category_id" :label="item.name"
                         :value="item.source_category_id">
                     </el-option>
                 </el-select>
-
             </el-form-item>
-
-            <el-form-item prop="urls" label="资源分类" label-width="70px" v-if="Batchform.type">
+            <el-form-item prop="urls" label="资源地址" label-width="70px">
                 <el-input type="textarea" placeholder="资源示例：
 一条资源一行
 https://pan.quark.cn/s/xxxxxxxx
 https://www.alipan.com/s/xxxxxxxxx
 https://drive.uc.cn/s/xxxxxxxxxxx
 https://pan.baidu.com/s/xxxxxx?pwd=xxxx
-https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" show-word-limit>
+https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="14" show-word-limit>
                 </el-input>
+            </el-form-item>
+
+            <el-form-item label="备注" label-width="70px" v-if="Batchform.type">
+                <el-input type="textarea" :rows="2" placeholder="选填，本批导入资源的备注" v-model="Batchform.remark"></el-input>
+            </el-form-item>
+            <el-form-item label="关键词" label-width="70px" v-if="Batchform.type">
+                <el-input type="textarea" :rows="2" placeholder="选填，本批导入资源的关键词（用于搜索）" v-model="Batchform.description"></el-input>
+            </el-form-item>
+            <el-form-item label="资源介绍" label-width="70px" v-if="Batchform.type">
+                <el-input type="textarea" :rows="3" placeholder="选填，本批导入资源的介绍/描述" v-model="Batchform.vod_content"></el-input>
+            </el-form-item>
+            <el-form-item label="挂载网盘" label-width="70px" v-if="Batchform.type">
+                <el-select size="medium" v-model="Batchform.is_type" placeholder="留空=按链接规则自动识别，可多选" clearable multiple collapse-tags style="width:100%;">
+                    <el-option label="按规则自动识别" :value="-1"></el-option>
+                    <el-option label="夸克" :value="0"></el-option>
+                    <el-option label="阿里" :value="1"></el-option>
+                    <el-option label="百度" :value="2"></el-option>
+                    <el-option label="UC" :value="3"></el-option>
+                    <el-option label="迅雷" :value="4"></el-option>
+                    <el-option label="移动" :value="5"></el-option>
+                    <el-option label="合集" :value="6"></el-option>
+                    <el-option label="本地" :value="7"></el-option>
+                    <el-option label="其他网盘" :value="9"></el-option>
+                </el-select>
             </el-form-item>
             <el-form-item v-if="Batchform.type && batchImportPreviewList.length" label="前三条预览" label-width="70px">
                 <div style="width:100%;">
@@ -345,7 +416,7 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
 
     <!-- 批量编辑 -->
     <el-dialog title="批量编辑" :visible.sync="dialogBatchEdit" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false' width="720px">
+        :close-on-click-modal='true' width="720px">
         <el-form :model="BatchEditform" label-width="90px">
             <el-form-item label="已选数量">
                 <span style="color:#409EFF;font-weight:bold;">{{ selectList.length }}</span> 项
@@ -353,6 +424,28 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
             <el-form-item label="资源分类">
                 <el-select size="medium" v-model="BatchEditform.source_category_id" placeholder="不修改请留空" clearable>
                     <el-option v-for="item in category" :key="item.source_category_id" :label="item.name" :value="item.source_category_id"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="备注">
+                <el-input type="textarea" :rows="2" placeholder="不修改请留空" v-model="BatchEditform.remark"></el-input>
+            </el-form-item>
+            <el-form-item label="关键词">
+                <el-input type="textarea" :rows="2" placeholder="不修改请留空（用于搜索）" v-model="BatchEditform.description"></el-input>
+            </el-form-item>
+            <el-form-item label="资源介绍">
+                <el-input type="textarea" :rows="3" placeholder="不修改请留空" v-model="BatchEditform.vod_content"></el-input>
+            </el-form-item>
+            <el-form-item label="挂载网盘">
+                <el-select size="medium" v-model="BatchEditform.is_type" placeholder="留空则按链接自动识别" clearable style="width:100%;">
+                    <el-option label="夸克" :value="0"></el-option>
+                    <el-option label="阿里" :value="1"></el-option>
+                    <el-option label="百度" :value="2"></el-option>
+                    <el-option label="UC" :value="3"></el-option>
+                    <el-option label="迅雷" :value="4"></el-option>
+                    <el-option label="移动" :value="5"></el-option>
+                    <el-option label="合集" :value="6"></el-option>
+                    <el-option label="本地" :value="7"></el-option>
+                    <el-option label="其他网盘" :value="9"></el-option>
                 </el-select>
             </el-form-item>
             <el-form-item label="改名规则">
@@ -706,8 +799,13 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                     this.applyRange('', '');
                 },
                 typeName(t) {
-                    var map = { 0: '夸克网盘', 1: '阿里云盘', 2: '百度网盘', 3: 'UC网盘', 4: '迅雷网盘', 5: '移动云盘', 6: '合集网盘' };
+                    var map = { 0: '夸克网盘', 1: '阿里云盘', 2: '百度网盘', 3: 'UC网盘', 4: '迅雷网盘', 5: '移动云盘', 6: '合集网盘', 7: '本地', 9: '其他网盘' };
                     return map[t] || '其他网盘';
+                },
+                netdiskLinkCount(url) {
+                    // 只统计网盘分享链接，教程/说明行不计入
+                    var re = /https?:\/\/[^\s]*(pan\.quark\.cn|pan\.baidu\.com|yun\.baidu\.com|eyun\.baidu\.com|aliyundrive\.com|alipan\.com|drive\.uc\.cn|fast\.uc\.cn|pan\.xunlei\.com|yun\.139\.com|caiyun\.139\.com|139\.com|lanzou[a-z0-9-]*\.com|123pan\.com|123[0-9]{3}\.com|115\.com|115cdn\.com|anxia\.com|cloud\.189\.cn)/i;
+                    return String(url || '').split(/\r?\n/).filter(function (line) { return re.test(line); }).length;
                 },
                 BatchEdit() {
                     if (this.selectList.length == 0) {
@@ -716,6 +814,10 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                     }
                     this.BatchEditform = {
                         source_category_id: '',
+                        remark: '',
+                        description: '',
+                        vod_content: '',
+                        is_type: '',
                         prefix: '',
                         suffix: '',
                         find: '',
@@ -737,8 +839,8 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                         return;
                     }
                     var f = that.BatchEditform;
-                    if ((f.source_category_id === '' || f.source_category_id === null) && !f.prefix && !f.suffix && !f.find && f.keep_name && !f.use_year && !f.use_type && !f.use_size) {
-                        that.$message.error('请选择分类或填写改名规则');
+                    if ((f.source_category_id === '' || f.source_category_id === null) && !f.remark && !f.description && !f.vod_content && (f.is_type === '' || f.is_type === null) && !f.prefix && !f.suffix && !f.find && f.keep_name && !f.use_year && !f.use_type && !f.use_size) {
+                        that.$message.error('请选择分类、填写备注/关键词/资源介绍、挂载网盘或填写改名规则');
                         return;
                     }
                     axios.post('/admin/source/batchEdit', Object.assign({}, PostBase, f, {
@@ -822,7 +924,7 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                 },
                 clickAdd() {
                     var that = this;
-                    that.formAdd = { status: 1, share_image: '' };
+                    that.formAdd = { status: 1, share_image: '', remark: '', is_type: '', description: '', vod_content: '' };
                     that.dialogFormAdd = true;
                 },
                 clickDelete(row) {
@@ -960,7 +1062,9 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
 
                 //批量导入数据
                 ImportBatch() {
-                    this.Batchform = {}
+                    // 默认选中「本地」分类
+                    var localCat = (this.category || []).filter(function (c) { return c.name === '本地'; })[0];
+                    this.Batchform = { source_category_id: [localCat ? localCat.source_category_id : 7], remark: '', description: '', vod_content: '', is_type: [] }
                     this.dialogBatch = true
                 },
                 batchPreviewItem(item) {
@@ -976,7 +1080,11 @@ https://pan.xunlei.com/s/xxxxxx?pwd=xxxx" v-model="Batchform.urls" rows="20" sho
                     var that = this;
                     if (!that.Batchform.type) return that.$message.error('请选择导入方式');
                     if (!that.Batchform.urls) return that.$message.error('请输入资源地址');
-                    axios.post('/admin/source/transfer', Object.assign({}, PostBase, that.Batchform))
+                    var payload = Object.assign({}, PostBase, that.Batchform);
+                    if (!Array.isArray(payload.source_category_id)) payload.source_category_id = payload.source_category_id ? [payload.source_category_id] : [];
+                    if (!Array.isArray(payload.is_type)) payload.is_type = payload.is_type ? [payload.is_type] : [];
+                    payload.is_type = payload.is_type.filter(function (v) { return parseInt(v, 10) >= 0; });
+                    axios.post('/admin/source/transfer', payload)
                         .then(function (res) {
                             if (res.data.code == CODE_SUCCESS) {
                                 var d = res.data.data || {};

@@ -62,7 +62,7 @@ class BaiduPan extends BasePan
         }
 
         $folderName = Config('qfshop.baidu_file'); //默认存储路径
-        if ($this->expired_type == 2) {
+        if ($this->expired_type != 1) {
             $folderName = Config('qfshop.baidu_file_time'); //临时资源路径
         }
 

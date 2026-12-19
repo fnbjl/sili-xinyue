@@ -938,6 +938,26 @@ a:hover {
 }
 
 
+/*筛选类型横排切换，与切换搜索源同款格式*/
+.filter-switch {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow-x: auto;
+    margin-top: 10px;
+}
+
+.filter-switch h3 {
+    margin-right: 6px;
+    padding: 0 0 0 14px;
+}
+
+.filter-switch h3:after {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+}
+
 /*全网搜线路切换*/
 .source-switch {
     display: flex;

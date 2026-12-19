@@ -4,167 +4,705 @@
 <head>
     <title>接口配置</title>
     {include file="common/header"/}
+    <style>
+        .apilist-main-table .apilist-row-disabled td { color:#c0c4cc !important; }
+        .apilist-main-table .apilist-row-disabled td * { color:#c0c4cc !important; }
+        .el-card { border-color:#f5d98b !important; }
+        .panport-form .el-form-item { margin-bottom:14px; }
+        .panport-form .el-form-item__label { color:#606266; }
+        .panport-box { border:1px solid #e4e7ed; border-radius:8px; padding:14px 16px 10px; margin-bottom:14px; background:#fff; }
+        .panport-box-title { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; color:#303133; margin-bottom:12px; }
+        .panport-box-title i { color:#409eff; }
+        .panport-tip { color:#909399; font-size:12px; line-height:1.6; margin-top:4px; }
+        .panport-subtitle { color:#606266; font-size:12px; margin:0 0 8px; }
+        .panport-inline-tip { margin-left:10px; color:#909399; font-size:12px; }
+        .el-button--primary { background-color:#2563eb !important; border-color:#2563eb !important; }
+        .el-button--primary:hover, .el-button--primary:focus { background-color:#1d4ed8 !important; border-color:#1d4ed8 !important; }
+
+        /* 搜索来源 / 转存来源：始终并排一行，各占一半，不再 50px 间距撑到换行 */
+        .src-row {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            gap: 16px !important;
+            align-items: stretch;
+        }
+        .src-col.src-col-l,
+        .src-col.src-col-r {
+            display: flex;
+            flex: 1 1 0 !important;
+            width: auto !important;
+            max-width: calc(50% - 8px) !important;
+            min-width: 0 !important;
+        }
+        .src-col .panport-box { width: 100%; min-width: 0; }
+        .src-split { display: none !important; }
+        /* 窄屏：两块仍并排，只把内部控件瘦身，避免撑破 */
+        @media (max-width: 900px) {
+            .src-row { gap: 10px !important; }
+            .src-col.src-col-l,
+            .src-col.src-col-r { max-width: calc(50% - 5px) !important; }
+            .src-col .panport-box { padding: 8px !important; }
+            .src-col .panport-box-title { font-size: 13px; margin-bottom: 8px; }
+            .src-col .panport-tip { font-size: 11px; line-height: 1.5; }
+            /* 窄屏隐藏「上移 / 下移」文字按钮（按住行可拖拽），给开关和名称留宽度 */
+            .src-col .search-rank-row .el-button,
+            .src-col .transfer-rank-row .el-button { display: none !important; }
+            .src-col .search-rank-row .el-switch__label,
+            .src-col .transfer-rank-row .el-switch__label { display: none !important; }
+            .src-col .search-rank-row,
+            .src-col .transfer-rank-row { padding: 6px 8px !important; }
+        }
+        /* 线路行拖拽手柄（六个点） */
+        .xy-drag-handle { display: block; cursor: grab; color: #909399; font-size: 16px; line-height: 1; letter-spacing: -2px; user-select: none; padding: 8px 0; -webkit-tap-highlight-color: transparent; }
+        .xy-drag-handle:active { cursor: grabbing; color: #409eff; }
+        /* 未启用线路默认折叠：display:none 隐藏但保留在 DOM 里，拖拽序号不会错位 */
+        .apilist-main-table.xy-hide-disabled .el-table__body-wrapper tbody tr.apilist-row-disabled { display: none; }
+        /* 手机上按住行拖拽时，禁掉长按呼出菜单/选中文字，避免抢手势 */
+        .apilist-main-table .el-table__body-wrapper tbody tr { -webkit-touch-callout: none; }
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-row-dragging,
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-row-dragging td { user-select: none; -webkit-user-select: none; }
+        /* 正在拖动的行：淡蓝底 + 左右蓝边，明确「这条被拿起来了」 */
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-row-dragging td {
+            background: #ecf5ff !important;
+            border-top: 1px solid #a0cfff !important;
+            border-bottom: 1px solid #a0cfff !important;
+        }
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-row-dragging td:first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; box-shadow: inset 3px 0 0 #409eff; }
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-row-dragging td:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; box-shadow: inset -3px 0 0 #409eff; }
+        /* 拖拽落点提示框：整行淡蓝底 + 上下蓝色边线 */
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-drop-target td {
+            background: #d9ecff !important;
+            border-top: 2px solid #409eff !important;
+            border-bottom: 2px solid #409eff !important;
+        }
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-drop-target td:first-child { box-shadow: inset 3px 0 0 #409eff; }
+        .apilist-main-table .el-table__body-wrapper tbody tr.xy-drop-target td:last-child { box-shadow: inset -3px 0 0 #409eff; }
+        .xy-tabmv { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:4px; border:1px solid #dcdfe6; color:#909399; font-size:11px; cursor:pointer; background:#fff; user-select:none; -webkit-user-select:none; }
+        .xy-tabmv:hover { color:#409eff; border-color:#409eff; }
+    </style>
     <el-card shadow="never" style="margin-bottom:16px;">
-        <div slot="header" class="clearfix">
-            <span style="font-weight:600;">盘搜服务配置</span>
-            <span style="color:#909399;font-size:12px;margin-left:8px;">心悦通过这里的地址与密钥调用盘搜（PANPORT）；保存后会自动同步到下面所有「接口」线路</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">01</div>
+                <div>
+                    <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">来源</div>
+                    <div style="font-size:12px;color:#909399;margin-top:2px;">搜索来源与转存来源的开关和执行优先级，排上面的先执行</div>
+                </div>
+            </div>
+            <el-button size="small" type="primary" icon="el-icon-check" @click="savePanport">保存来源</el-button>
         </div>
-        <el-form :inline="true" size="small">
-            <el-form-item label="盘搜地址">
-                <el-input style="width:260px;" v-model="panport.panport_base_url"
-                    placeholder="http://127.0.0.1:8080"></el-input>
-            </el-form-item>
-            <el-form-item label="直返密钥">
-                <el-input style="width:300px;" v-model="panport.panport_fallback_key"
-                    placeholder="搜索 / 测活用的 X-API-Key"></el-input>
-            </el-form-item>
-            <el-form-item label="转存密钥">
-                <el-input style="width:300px;" v-model="panport.panport_transfer_key"
-                    placeholder="转存用的 X-API-Key"></el-input>
-            </el-form-item>
-            <el-form-item>
-                <el-button type="primary" @click="savePanport">保存并同步线路</el-button>
+<el-row :gutter="0" class="src-row">
+                <el-col :span="12" class="src-col src-col-l">
+                    <div class="panport-box" style="width:100%;">
+                        <div class="panport-box-title"><i class="el-icon-search"></i>搜索来源</div>
+                        <div v-for="(it, i) in panport.searchQueue" :key="it.key"
+                            class="search-rank-row"
+                            @mousedown="rankPointerDown(i, $event, 'searchQueue')" @touchstart="rankPointerDown(i, $event, 'searchQueue')"
+                            :style="{
+                                display:'flex', alignItems:'center', gap:'4px', padding:'6px 10px', marginBottom:'7px',
+                                border:'1px solid ' + (i === 0 ? '#409eff' : '#e4e7ed'),
+                                borderRadius:'6px', background:((i === rankDragIndex && rankListKey === 'searchQueue') ? '#d9ecff' : (i === 0 ? '#ecf5ff' : '#fff')),
+                                cursor:'grab', userSelect:'none', touchAction:'none'
+                            }">
+                            <i class="el-icon-rank" style="color:#909399;font-size:13px;flex:none;"></i>
+                            <span :style="{
+                                width:'20px', height:'20px', lineHeight:'20px', textAlign:'center', flex:'none',
+                                borderRadius:'50%', fontSize:'12px',
+                                background:(i === 0 ? '#409eff' : '#c0c4cc'), color:'#fff'
+                            }">{{ i + 1 }}</span>
+                            <span style="flex:1;min-width:0;font-size:13px;color:#303133;">{{ it.label }}</span>
+                            <el-switch style="flex:none;margin-right:4px;"
+                                :value="it.key === 'panport' ? panport.usePanport : panport.useXinyue"
+                                @change="setQueueEnabled('searchQueue', it.key, $event)"
+                                active-text="开" inactive-text="关"></el-switch>
+                            <el-button type="text" size="mini" :disabled="i === 0" @click="moveRank(i, -1, 'searchQueue')">上移</el-button>
+                            <el-button type="text" size="mini" :disabled="i === panport.searchQueue.length - 1"
+                                @click="moveRank(i, 1, 'searchQueue')">下移</el-button>
+                        </div>
+                        <div class="panport-tip" style="padding-bottom:4px;padding-top:8px;border-top:1px dashed #ebeef5;">排上面的优先搜索；关掉哪个就不再走哪边</div>
+                    </div>
+                </el-col>
+                <div class="src-split" style="width:1px;background:#e4e7ed;margin:6px 0;flex:none;"></div>
+                <el-col :span="12" class="src-col src-col-r">
+                    <div class="panport-box" style="width:100%;">
+                        <div class="panport-box-title"><i class="el-icon-folder-opened"></i>转存来源</div>
+                        <div v-for="(it, i) in panport.transferQueue" :key="it.key"
+                            class="transfer-rank-row"
+                            @mousedown="rankPointerDown(i, $event, 'transferQueue')" @touchstart="rankPointerDown(i, $event, 'transferQueue')"
+                            :style="{
+                                display:'flex', alignItems:'center', gap:'4px', padding:'6px 10px', marginBottom:'7px',
+                                border:'1px solid ' + (i === 0 ? '#409eff' : '#e4e7ed'),
+                                borderRadius:'6px', background:((i === rankDragIndex && rankListKey === 'transferQueue') ? '#d9ecff' : (i === 0 ? '#ecf5ff' : '#fff')),
+                                cursor:'grab', userSelect:'none', touchAction:'none'
+                            }">
+                            <i class="el-icon-rank" style="color:#909399;font-size:13px;flex:none;"></i>
+                            <span :style="{
+                                width:'20px', height:'20px', lineHeight:'20px', textAlign:'center', flex:'none',
+                                borderRadius:'50%', fontSize:'12px',
+                                background:(i === 0 ? '#409eff' : '#c0c4cc'), color:'#fff'
+                            }">{{ i + 1 }}</span>
+                            <span style="flex:1;min-width:0;font-size:13px;color:#303133;">{{ it.label }}</span>
+                            <el-switch style="flex:none;margin-right:4px;"
+                                :value="it.key === 'panport' ? panport.transferPanport : panport.transferXinyue"
+                                @change="setQueueEnabled('transferQueue', it.key, $event)"
+                                active-text="开" inactive-text="关"></el-switch>
+                            <el-button type="text" size="mini" :disabled="i === 0" @click="moveRank(i, -1, 'transferQueue')">上移</el-button>
+                            <el-button type="text" size="mini" :disabled="i === panport.transferQueue.length - 1"
+                                @click="moveRank(i, 1, 'transferQueue')">下移</el-button>
+                        </div>
+                        <div class="panport-tip" style="padding-bottom:4px;">排第一的先转存，失败自动换另一个；只开一个开关时只用那一个</div>
+                    </div>
+                </el-col>
+            </el-row>
+    </el-card>
+
+    <el-card shadow="never" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">02</div>
+                <div>
+                    <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">接口配置</div>
+                    <div style="font-size:12px;color:#909399;margin-top:2px;">API 接口 / 插件扩展 / Telegram 频道 三类聚合搜索源，统一汇入「资源搜索」</div>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:#909399;margin-left:6px;">前台实测：</span>
+                <el-button size="mini" plain @click="openFrontTest(0)">夸克</el-button>
+                <el-button size="mini" plain @click="openFrontTest(2)">百度</el-button>
+                <el-button size="mini" plain @click="openFrontTest(3)">UC</el-button>
+                <el-button size="mini" plain @click="openFrontTest(4)">迅雷</el-button>
+                <el-button size="small" icon="el-icon-s-operation" @click="openSchedule" style="margin-left:6px;">调度参数</el-button>
+            </div>
+        </div>
+
+        <!-- 分类切换已收敛到下方统计卡片（点击卡片即切换分类） -->
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            <span style="font-size:13px;font-weight:600;color:#303133;">当前分类：{{ activeTabName }}</span>
+            <span style="flex:1;"></span>
+            <el-button type="primary" size="small" icon="el-icon-plus" @click="clickAdd">{{ addLabel }}</el-button>
+            <el-button v-if="activeTab==='tg'" type="warning" size="small" icon="el-icon-upload2" @click="tgImportVisible = true">批量导入</el-button>
+            <el-button v-if="activeTab==='html'" type="warning" size="small" icon="el-icon-download" :loading="psImporting" @click="psImportVisible = true">批量导入插件</el-button>
+            <el-button v-if="activeTab==='html'" type="success" size="small" icon="el-icon-refresh" @click="loadPlugins">重新扫描插件</el-button>
+            <el-button size="small" type="info" plain icon="el-icon-video-pause" @click="pauseOtherVisible = true">暂停其它</el-button>
+            <el-button size="small" :type="testingAll ? 'danger' : ''" :icon="testingAll ? 'el-icon-video-pause' : 'el-icon-video-play'" @click="testAllLines">{{ testingAll ? '停止检测' : '全部检测' }}</el-button>
+            <span v-if="testingAll" style="font-size:12px;color:#606266;">{{ testProgress.done }}/{{ testProgress.total }} · 正常 {{ testProgress.ok }} · 无数据 {{ testProgress.nodata }} · 异常 {{ testProgress.error }}</span>
+            <el-button size="small" @click="batchStatus(1)">全部启用</el-button>
+            <el-button size="small" @click="batchStatus(0)">全部停用</el-button>
+            <el-button size="small" icon="el-icon-sort" :loading="latencySorting" @click="sortByLatency">全部排序</el-button>
+        </div>
+
+        <!-- 三类统计卡片：点卡片展开/收起该分类表格（同时只展开一个）；按住卡片拖动或点 ◀ ▶ 可调整分类顺序 -->
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+            <div v-for="tb in tabOrder" :key="tb"
+                :style="(activeTab===tb && panelOpen ? cardOn : cardOff) + (dragTab===tb ? 'opacity:.4;' : '') + (dragOverTab===tb && dragTab!==tb ? 'box-shadow:0 0 0 2px #a0cfff;' : '')"
+                :title="'点击展开/收起该分类，按住可拖动调整顺序'"
+                draggable="true"
+                @dragstart="tabDragStart($event, tb)"
+                @dragover.prevent="tabDragOver(tb)"
+                @drop.prevent="tabDrop($event, tb)"
+                @dragend="tabDragEnd"
+                @click="clickTab(tb)">
+                <div style="font-size:26px;font-weight:700;color:#409eff;white-space:nowrap;">{{ tabEnabled(tb) }} / {{ tabCount(tb) }}</div>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:13px;color:#303133;font-weight:600;display:flex;align-items:center;gap:4px;">
+                        <span>{{ tabLabel(tb) }}</span>
+                        <span style="flex:1;"></span>
+                        <span class="xy-tabmv" title="前移" @click.stop="moveTab(tb, -1)">◀</span>
+                        <span class="xy-tabmv" title="后移" @click.stop="moveTab(tb, 1)">▶</span>
+                    </div>
+                    <div style="font-size:12px;color:#909399;margin-top:3px;">{{ tabHealthy(tb) }} 项正常 · <span :style="tabError(tb) ? 'color:#f56c6c;font-weight:600;' : ''">{{ tabError(tb) }} 项异常</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="panelOpen">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <el-input size="small" v-model="testKeyword" placeholder="关键词，逗号分隔" style="width:200px;" @blur="saveTestKeyword(1)" @keyup.enter.native="saveTestKeyword(1)"></el-input>
+            <el-button size="small" :loading="kwSaving" @click="saveTestKeyword()">保存关键词</el-button>
+            <span style="color:#909399;font-size:12px;">多个关键词用逗号分隔（最多 4 个，命中任一个即算正常）；失焦自动保存</span>
+            <span style="flex:1;"></span>
+            <span style="font-size:12px;color:#606266;">本类 共 <b>{{ filteredList.length }}</b> 条 · 启用 <b style="color:#67c23a;">{{ countBy('status', 1) }}</b> · 正常 <b style="color:#67c23a;">{{ countBy('health_status', 'healthy') }}</b> · 异常 <b style="color:#f56c6c;">{{ countBy('health_status', 'error') }}</b> · 无数据 <b style="color:#e6a23c;">{{ countBy('health_status', 'nodata') }}</b></span>
+        </div>
+        
+        <div v-if="disabledCount" @click="showDisabled = !showDisabled" style="display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;margin:-2px 0 10px;padding:6px 10px;border:1px dashed #dcdfe6;border-radius:4px;font-size:12px;color:#909399;background:#fafafa;">
+            <span style="color:#606266;">未启用 {{ disabledCount }} 条</span>
+            <span style="color:#409eff;">{{ showDisabled ? '点击收起 ▲' : '点击展开 ▼' }}</span>
+        </div>
+
+        <el-table :data="filteredList" v-loading="loading" size="small" stripe style="width:100%;" :class="showDisabled ? 'apilist-main-table' : 'apilist-main-table xy-hide-disabled'" :row-style="rowStyle" :row-class-name="rowClassName" :cell-style="cellStyle" :header-cell-style="{padding:'6px 0'}">
+            <el-table-column label="" width="36" align="center">
+                <template slot-scope="scope">
+                    <span class="xy-drag-handle" title="按住拖动可调整顺序">⠿</span>
+                </template>
+            </el-table-column>
+            <el-table-column prop="id" label="ID" width="60" align="center"></el-table-column>
+            <el-table-column label="网盘类型" width="70" align="center">
+                <template slot-scope="scope">
+                    <el-tag v-if="panTypes(scope.row).length === 4" type="success" size="mini" :title="panTypeNames(scope.row)">全部</el-tag>
+                    <el-tag v-else-if="panTypes(scope.row).length > 1" type="info" size="mini" :title="panTypeNames(scope.row)">{{ panTypes(scope.row).length }}个</el-tag>
+                    <el-tag v-else :type="panTagType(panTypes(scope.row)[0].t)" size="mini" :title="panTypeNames(scope.row)">{{ panTypes(scope.row)[0].s }}</el-tag>
+                </template>
+            </el-table-column>
+            <el-table-column label="线路名称" min-width="160" show-overflow-tooltip>
+                <template slot-scope="scope">
+                    <el-tag v-if="isTop(scope.row)" type="danger" size="mini" effect="dark" style="margin-right:5px;padding:0 4px;height:18px;line-height:18px;">顶</el-tag>
+                    <span>{{ scope.row.name }}</span>
+                </template>
+            </el-table-column>
+            <el-table-column label="地址" prop="url" min-width="220" show-overflow-tooltip></el-table-column>
+            <el-table-column label="方式" width="74" align="center">
+                <template slot-scope="scope">
+                    <span v-if="scope.row.type=='api'">{{ (scope.row.method || 'GET').toUpperCase() }}</span>
+                    <span v-else-if="scope.row.type=='ps'">插件</span>
+                    <span v-else>TG</span>
+                </template>
+            </el-table-column>
+            <el-table-column label="状态" width="82" align="center">
+                <template slot-scope="scope">
+                    <el-tooltip :disabled="!scope.row.health_msg && !(scope.row._sample && scope.row._sample.length)" placement="top">
+                        <div slot="content" style="max-width:460px;white-space:pre-line;word-break:break-all;line-height:1.6;">{{ healthTip(scope.row) }}</div>
+                        <el-tag :type="healthType(scope.row)" size="mini">{{ healthText(scope.row) }}</el-tag>
+                    </el-tooltip>
+                </template>
+            </el-table-column>
+            <el-table-column label="启用" width="70" align="center">
+                <template slot-scope="scope">
+                    <el-switch v-model="scope.row.status==1?true:false" @change="clickStatus(scope.row)"></el-switch>
+                </template>
+            </el-table-column>
+            <el-table-column label="操作" width="256" align="center">
+                <template slot-scope="scope">
+                    <el-button type="text" size="mini" :style="isTop(scope.row) ? 'color:#e6a23c;' : ''" @click="clickTop(scope.row)">{{ isTop(scope.row) ? '取消置顶' : '置顶' }}</el-button>
+                    <el-button type="text" size="mini" :loading="!!scope.row._testing" @click="testLine(scope.row)">测试</el-button>
+                    <el-button type="text" size="mini" @click="clickEdit(scope.row)">编辑</el-button>
+                    <el-button type="text" size="mini" @click="copyLine(scope.row)">复制</el-button>
+                    <el-button type="text" size="mini" style="color:#f56c6c;" @click="clickDelete(scope.row)">删除</el-button>
+                </template>
+            </el-table-column>
+            <el-table-column label="耗时" width="84" align="center">
+                <template slot-scope="scope">
+                    <span v-if="scope.row.checked_at">{{ scope.row.latency_ms }} ms</span>
+                    <span v-else style="color:#c0c4cc;">—</span>
+                </template>
+            </el-table-column>
+            <el-table-column label="最近检测" width="130" align="center">
+                <template slot-scope="scope">
+                    <span v-if="scope.row.checked_at" style="color:#606266;font-size:12px;">{{ fmtTime(scope.row.checked_at) }}</span>
+                    <span v-else style="color:#c0c4cc;">—</span>
+                </template>
+            </el-table-column>
+            <el-table-column prop="count" label="取数" width="64" align="center"></el-table-column>
+            <el-table-column label="排序" width="64" align="center">
+                <template slot-scope="scope">{{ baseWeight(scope.row.weight) }}</template>
+            </el-table-column>
+        </el-table>
+
+        <div style="margin-top:10px;color:#909399;font-size:12px;line-height:1.8;">
+            网盘类型决定线路只提取对应网盘的链接（夸克 / 百度 / UC / 迅雷），可多选；「取数」是单次最多取多少条；「排序」数值越大越靠前。每行最左侧的六个点就是拖拽手柄，按住它上下拖即可调整顺序（自动改写排序数字）。置顶与非置顶分成两类：置顶只在置顶组内排、非置顶只在非置顶组内排，置顶组整体始终在最前。点「全部排序」会让两类一起重排——组内先按状态「正常 → 无数据 → 异常」，同状态再按检测耗时从快到慢；排完后排序数字重新赋值，先从置顶组往下赋值，再接着给非置顶组赋值。点操作里的「置顶」可把这条线路固定排在最前、被优先使用且搜索时最先被搜（名称前会出现红色「顶」标），再点一次「取消置顶」即还原。
+        </div>
+        <!-- 原 03 盘搜服务配置：合并进「插件扩展」展开区，仅插件扩展分类显示 -->
+        <div v-if="activeTab==='html'" style="margin-top:20px;padding-top:16px;border-top:1px dashed #dcdfe6;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+                    <div style="width:30px;height:30px;border-radius:7px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">盘搜</div>
+                    <div>
+                        <div style="font-size:16px;font-weight:700;color:#303133;line-height:1.25;">盘搜服务配置</div>
+                        <div style="font-size:12px;color:#909399;margin-top:2px;">盘搜（PANPORT）OpenAPI 地址、密钥与兜底设置（与插件扩展同属一类，合并显示）</div>
+                    </div>
+                </div>
+            <el-form label-width="110px" size="small" class="panport-form">
+            
+
+                <div class="panport-box">
+                    <div class="panport-box-title"><i class="el-icon-connection"></i>线路与密钥</div>
+
+                    <el-row :gutter="16">
+                        <el-col :span="12">
+                            <el-form-item label="转存密钥">
+                                <el-input v-model="panport.transferKey" placeholder="sk-ptc-..."></el-input>
+                                <div class="panport-tip">点「获取资源」时调用 /openapi/transfer 换真实分享链接，填错会导致获取全部失败</div>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="直返兜底密钥">
+                                <el-input v-model="panport.fallbackKey" placeholder="sk-ptc-..."></el-input>
+                                <div class="panport-tip">搜索线路请求盘搜时带的 X-API-Key，保存后写进线路请求头</div>
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+
+                    <el-row :gutter="16">
+                        <el-col :span="24">
+                            <el-form-item label="通知 Webhook">
+                                <el-input v-model="panport.webhook" placeholder="https://..."></el-input>
+                                <div class="panport-tip">网盘账号失效时推送到这个地址，留空不推送</div>
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+
+                    <div style="display:flex;align-items:center;gap:10px;padding-top:2px;">
+                        <el-button type="primary" icon="el-icon-check" @click="savePanport">保存盘搜配置</el-button>
+                        <el-button icon="el-icon-refresh" @click="loadPanport">重新读取</el-button>
+                        <span class="panport-tip" style="margin-top:0;">保存后立即生效</span>
+                    </div>
+                </div>
+            </el-form>
+    
+        </div>
+        </div>
+    </el-card>
+
+    
+
+    <el-card shadow="never" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">03</div>
+            <div>
+                <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">获取资源缓存</div>
+                <div style="font-size:12px;color:#909399;margin-top:2px;">同一资源在缓存有效期内直接返回已有分享链接，不再重复转存</div>
+            </div>
+        </div>
+        <el-form label-width="140px" size="small" class="panport-form">
+            <el-form-item label="缓存时长（分钟）">
+                <el-input-number v-model="panport.cacheMin" :min="0" :max="1440" :step="5" size="small" controls-position="right"></el-input-number>
+                <div class="panport-tip">默认 10 分钟；设为 0 表示不缓存，每次点击都重新转存</div>
             </el-form-item>
         </el-form>
     </el-card>
 
-    <el-card shadow="never" style="margin-bottom:12px;">
-        <div slot="header" style="padding:0;">
-            <b style="font-size:14px;">盘搜服务配置</b>
-            <span style="color:#909399;font-size:12px;margin-left:10px;">
-                盘搜服务与下面的搜索线路分开管理，两个开关分别控制前台是否走对应来源
-            </span>
+    <el-card shadow="never" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">04</div>
+            <div>
+                <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">搜索与风控</div>
+                <div style="font-size:12px;color:#909399;margin-top:2px;">标题匹配、输入防护、频率与并发限制，对全站搜索生效</div>
+            </div>
         </div>
-        <el-form label-width="130px" size="small">
-            <el-row :gutter="20">
-                <el-col :span="12">
-                    <el-form-item label="启用盘搜搜索">
-                        <el-switch v-model="panport.usePanport" active-text="开" inactive-text="关"></el-switch>
-                        <span style="margin-left:10px;color:#909399;">关闭后前台不再请求盘搜线路</span>
+        <el-form label-width="140px" size="small" class="panport-form">
+            <el-row :gutter="16">
+                <el-col :span="8">
+                    <el-form-item label="标题匹配模式">
+                        <el-select v-model="panport.matchMode" style="width:100%;">
+                            <el-option label="智能匹配（推荐）" value="smart"></el-option>
+                            <el-option label="严格匹配（全词包含）" value="strict"></el-option>
+                        </el-select>
                     </el-form-item>
                 </el-col>
-                <el-col :span="12">
-                    <el-form-item label="启用站内搜索">
-                        <el-switch v-model="panport.useXinyue" active-text="开" inactive-text="关"></el-switch>
-                        <span style="margin-left:10px;color:#909399;">关闭后不再走心悦自己的 api/search 线路</span>
+                <el-col :span="8">
+                    <el-form-item label="搜索词最小长度">
+                        <el-input-number v-model="panport.minLen" :min="1" :max="20" size="small" controls-position="right" style="width:100%;"></el-input-number>
+                        <div class="panport-tip">防单字搜索打爆源站</div>
+                    </el-form-item>
+                </el-col>
+                <el-col :span="8">
+                    <el-form-item label="频率限制（次/分）">
+                        <el-input-number v-model="panport.rateLimit" :min="0" :max="600" size="small" controls-position="right" style="width:100%;"></el-input-number>
+                        <div class="panport-tip">同一 IP 每分钟搜索次数，0 = 不限制</div>
                     </el-form-item>
                 </el-col>
             </el-row>
-
-            <el-form-item label="选择盘搜线路">
-                <el-select v-model="panport.pickId" placeholder="从现有线路里选一条" style="width:460px;" clearable>
-                    <el-option v-for="l in panport.lines" :key="l.id" :label="l.name + ' — ' + l.url" :value="l.id"></el-option>
-                </el-select>
-                <el-button size="small" style="margin-left:10px;" @click="applyPanportUrl">一键改到该线路</el-button>
-                <div style="color:#909399;line-height:1.7;">
-                    选中线路后点「一键改到该线路」，会把下面的盘搜服务地址写入这条线路的地址
-                </div>
-            </el-form-item>
-
-            <el-form-item label="盘搜服务地址">
-                <el-input v-model="panport.baseUrl" placeholder="http://43.226.44.95:8080" style="width:460px;"></el-input>
-                <div style="color:#909399;">盘搜根地址，保存时会同步成该地址下的 /openapi/search</div>
-            </el-form-item>
-
-            <el-form-item label="转存密钥">
-                <el-input v-model="panport.transferKey" placeholder="sk-ptc-..." style="width:460px;"></el-input>
-                <div style="color:#909399;">点「获取资源」时调用 /openapi/transfer 换真实分享链接，填错会导致获取全部失败</div>
-            </el-form-item>
-
-            <el-form-item label="直返兜底密钥">
-                <el-input v-model="panport.fallbackKey" placeholder="sk-ptc-..." style="width:460px;"></el-input>
-                <div style="color:#909399;">搜索线路请求盘搜时带的 X-API-Key，保存后写进线路请求头</div>
-            </el-form-item>
-
-            <el-form-item label="通知 Webhook">
-                <el-input v-model="panport.webhook" placeholder="https://..." style="width:460px;"></el-input>
-                <div style="color:#909399;">网盘账号失效时推送到这个地址，留空不推送</div>
-            </el-form-item>
-
-            <el-form-item label="移动云盘 Cookie">
-                <el-input type="textarea" :rows="2" v-model="panport.mobileCookie" style="width:460px;"></el-input>
-                <div style="color:#909399;">移动云盘（139）登录 cookie，账号检测与兜底转存用</div>
-            </el-form-item>
-
-            <el-form-item>
-                <el-button type="primary" @click="savePanport">保存盘搜配置</el-button>
-                <el-button @click="loadPanport">重新读取</el-button>
+            <el-row :gutter="16">
+                <el-col :span="8">
+                    <el-form-item label="单 IP 并发上限">
+                        <el-input-number v-model="panport.ipConc" :min="1" :max="20" size="small" controls-position="right" style="width:100%;"></el-input-number>
+                        <div class="panport-tip">同一 IP 同时进行的搜索数</div>
+                    </el-form-item>
+                </el-col>
+                <el-col :span="8">
+                    <el-form-item label="输入拦截">
+                        <el-switch :value="panport.blockInput" @change="toggleField('blockInput')"></el-switch>
+                        <div class="panport-tip">命中敏感词直接拒绝搜索</div>
+                    </el-form-item>
+                </el-col>
+                <el-col :span="8">
+                    <el-form-item label="输出净化">
+                        <el-switch :value="panport.purifyOutput" @change="toggleField('purifyOutput')"></el-switch>
+                        <div class="panport-tip">结果标题命中敏感词的条目直接过滤</div>
+                    </el-form-item>
+                </el-col>
+            </el-row>
+            <el-form-item label="敏感词库">
+                <el-input type="textarea" :rows="3" v-model="panport.sensitive" placeholder="多个关键词用英文逗号分隔，输入拦截与输出净化共用"></el-input>
             </el-form-item>
         </el-form>
     </el-card>
 
-    <el-form :inline="true">
-        <el-form-item>
-            <el-button icon="el-icon-plus" size="small" @click="clickAdd" plain>添加</el-button>
-            <el-button icon="el-icon-paperclip" size="small"
-                @click="window.open('/api/other/web_search?title=仙逆&is_show=1', '_blank')" plain>夸克测试前台数据</el-button>
-            <el-button icon="el-icon-paperclip" size="small"
-                @click="window.open('/api/other/web_search?title=仙逆&is_show=1&is_type=2', '_blank')"
-                plain>百度测试前台数据</el-button>
-            <el-button icon="el-icon-paperclip" size="small"
-                @click="window.open('/api/other/web_search?title=仙逆&is_show=1&is_type=3', '_blank')"
-                plain>UC测试前台数据</el-button>
-            <el-button icon="el-icon-paperclip" size="small"
-                @click="window.open('/api/other/web_search?title=仙逆&is_show=1&is_type=4', '_blank')"
-                plain>迅雷测试前台数据</el-button>
-        </el-form-item>
-    </el-form>
-    <el-table :data="dataList" v-loading="loading">
-        <el-table-column prop="id" label="ID" width="60">
-        </el-table-column>
-        <el-table-column label="网盘类型" width="100" prop="name">
-            <template slot-scope="scope">
-                <span v-if="scope.row.pantype==2">百度网盘</span>
-                <span v-else-if="scope.row.pantype==3">UC网盘</span>
-                <span v-else-if="scope.row.pantype==4">迅雷云盘</span>
-                <span v-else>夸克网盘</span>
-            </template>
-        </el-table-column>
-        <el-table-column label="线路名称" prop="name"></el-table-column>
-        <el-table-column label="地址" prop="url"></el-table-column>
-        <el-table-column label="类型" width="100" prop="name">
-            <template slot-scope="scope">
-                <span v-if="scope.row.type=='html'">网页</span>
-                <span v-else-if="scope.row.type=='tg'">TG频道</span>
-                <span v-else>接口</span>
-            </template>
-        </el-table-column>
-        <el-table-column prop="count" label="获取资源数" width="150" align="center">
-        </el-table-column>
-        <el-table-column label="是否开启" width="100" align="center">
-            <template slot-scope="scope">
-                <el-switch v-model="scope.row.status==1?true:false" @change="clickStatus(scope.row)">
-                </el-switch>
-            </template>
-        </el-table-column>
-        <el-table-column prop="weight" label="排序" width="100" align="center">
-        </el-table-column>
-        <el-table-column label="操作" width="200">
-            <template slot-scope="scope">
-                <el-link type="primary" @click="clickEdit(scope.row)"
-                    :underline="false">编辑</el-link>&nbsp;&nbsp;&nbsp;&nbsp;
-                <el-link type="danger" @click="clickDelete(scope.row)" :underline="false">删除</el-link>
-            </template>
-        </el-table-column>
-    </el-table>
+    <el-card shadow="never" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">05</div>
+            <div>
+                <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">全局清理规则</div>
+                <div style="font-size:12px;color:#909399;margin-top:2px;">转存后清理广告文件、搜索结果标题过滤共用同一套关键词</div>
+            </div>
+        </div>
+        <el-form label-width="140px" size="small" class="panport-form">
+            <el-form-item label="启用广告清理">
+                <el-switch :value="panport.cleanEnabled" @change="toggleField('cleanEnabled')"></el-switch>
+                <div class="panport-tip">转存完成后按下面的规则删除广告/推广文件</div>
+            </el-form-item>
+            <el-form-item label="清理关键词">
+                <el-input type="textarea" :rows="3" v-model="panport.cleanKeywords" placeholder="多个关键词用英文逗号分隔，例如：失效,年会员,扫码,公众号"></el-input>
+            </el-form-item>
+            <el-form-item label="扩展名黑名单">
+                <el-input v-model="panport.cleanExts" placeholder=".jpg,.png,.txt（留空 = 不按扩展名清理）"></el-input>
+                <div class="panport-tip">按文件扩展名判定，多个用逗号分隔</div>
+            </el-form-item>
+            <el-form-item label="匹配模式">
+                <el-radio-group v-model="panport.cleanMode">
+                    <el-radio-button label="AND">AND · 同时命中才删</el-radio-button>
+                    <el-radio-button label="OR">OR · 命中任一即删</el-radio-button>
+                </el-radio-group>
+                <div class="panport-tip">仅关键词与扩展名同时启用时生效</div>
+            </el-form-item>
+        </el-form>
+    </el-card>
 
+    <el-card shadow="never" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">06</div>
+            <div>
+                <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">搜索结果开关</div>
+                <div style="font-size:12px;color:#909399;margin-top:2px;">只返回勾选网盘类型的结果，其余直接丢弃</div>
+            </div>
+        </div>
+        <el-form label-width="140px" size="small" class="panport-form">
+            <el-form-item label="返回网盘类型">
+                <el-checkbox-group v-model="panport.searchTypes">
+                    <el-checkbox-button label="0">夸克</el-checkbox-button>
+                    <el-checkbox-button label="1">阿里</el-checkbox-button>
+                    <el-checkbox-button label="2">百度</el-checkbox-button>
+                    <el-checkbox-button label="3">UC</el-checkbox-button>
+                    <el-checkbox-button label="4">迅雷</el-checkbox-button>
+                    <el-checkbox-button label="5">移动</el-checkbox-button>
+                    <el-checkbox-button label="8">磁力</el-checkbox-button>
+                </el-checkbox-group>
+                <div class="panport-tip">一个都不勾 = 不限制</div>
+            </el-form-item>
+            <el-form-item label="单类型结果上限">
+                <el-input-number v-model="panport.maxPerType" :min="0" :max="300" :step="10" size="small" controls-position="right"></el-input-number>
+                <div class="panport-tip">每个网盘类型最多返回多少条，0 = 不限制（默认 50）</div>
+            </el-form-item>
+            <el-form-item label="测活批量">
+                <span style="font-size:13px;color:#606266;margin-right:6px;">第一批</span>
+                <el-input-number v-model="panport.chkFirst" :min="1" :max="40" :step="1" size="small" controls-position="right" style="width:96px;"></el-input-number>
+                <span style="font-size:13px;color:#606266;margin:0 6px 0 14px;">之后每批</span>
+                <el-input-number v-model="panport.chkBatch" :min="1" :max="40" :step="1" size="small" controls-position="right" style="width:96px;"></el-input-number>
+                <el-button size="small" :loading="!!panport.chkTestBusy" @click="testChkBatch" style="margin-left:14px;">测试</el-button>
+                <span v-if="panport.chkTestResult" style="font-size:13px;color:#409eff;margin-left:10px;">{{ panport.chkTestResult }}</span>
+                <div class="panport-tip">前台「校验」每批送检条数，1~40 条；改完保存后刷新前台生效</div>
+            </el-form-item>
+            <el-form-item label="TG 分阶段并发">
+                <span style="font-size:13px;color:#606266;margin-right:6px;">起始</span>
+                <el-input-number v-model="panport.tgC1" :min="1" :max="48" :step="1" size="small" controls-position="right" style="width:96px;"></el-input-number>
+                <span style="font-size:13px;color:#606266;margin:0 6px 0 14px;">中间</span>
+                <el-input-number v-model="panport.tgC2" :min="1" :max="48" :step="1" size="small" controls-position="right" style="width:96px;"></el-input-number>
+                <span style="font-size:13px;color:#606266;margin:0 6px 0 14px;">之后</span>
+                <el-input-number v-model="panport.tgC3" :min="1" :max="48" :step="1" size="small" controls-position="right" style="width:96px;"></el-input-number>
+                <el-button size="small" :loading="!!panport.tgTestBusy" @click="testTgConc" style="margin-left:14px;">测试</el-button>
+                <span v-if="panport.tgTestResult" style="font-size:13px;color:#409eff;margin-left:10px;">{{ panport.tgTestResult }}</span>
+                <div class="panport-tip">Telegram 频道抓取并发自动阶梯升高：前 12 个用「起始」并发，中间 24 个用「中间」并发，其余用「之后」并发；数字可自己填，范围 1~48（默认 12,24,48）</div>
+            </el-form-item>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <el-button type="primary" icon="el-icon-check" @click="saveExtra">保存以上配置</el-button>
+                <el-button icon="el-icon-refresh" @click="loadPanport">重新读取</el-button>
+                <span class="panport-tip" style="margin-top:0;">保存后立即生效</span>
+            </div>
+        </el-form>
+    </el-card>
 
     <!-- 添加框 -->
+    <!-- 调度参数：API / 插件扩展 / Telegram 三组调度 + 批量管理当前分类线路 -->
+        <el-dialog title="暂停其它线路" :visible.sync="pauseOtherVisible" width="640px" append-to-body>
+        <div style="margin-bottom:10px;color:#606266;font-size:13px;line-height:1.8;">
+            将<strong style="color:#f56c6c;">停用</strong>当前分类下除了下面指定线路之外的<strong>所有启用中的线路</strong>。
+            指定方式：每行一个或逗号分隔，可填<strong>线路名称或频道 ID</strong>（Telegram 填频道 ID 即可）。
+            置顶线路始终保留，不受影响。停用范围可在下面二选一，此操作可随时用「全部启用」恢复。
+        </div>
+        <el-input type="textarea" v-model="pauseKeepText" :rows="6" placeholder="例如：TG·磁力电影分享, cilidianying&#10;留空 = 只保留置顶线路，停用其它全部"></el-input>
+        <div style="margin-top:12px;border-top:1px dashed #e4e7ed;padding-top:12px;">
+            <div style="color:#303133;font-size:13px;font-weight:600;margin-bottom:8px;">停用范围</div>
+            <el-radio-group v-model="pauseMode">
+                <el-radio label="top" style="display:block;margin-bottom:8px;">暂停除置顶以外的所有线路</el-radio>
+                <el-radio label="error" style="display:block;">只暂停「检测异常」的线路</el-radio>
+            </el-radio-group>
+            <div style="color:#909399;font-size:12px;line-height:1.7;margin-top:6px;">
+                <span v-if="pauseMode === 'error'">只停用健康状态为异常的线路，正常和未检测过的线路全部保留。</span>
+                <span v-else>除置顶和上面指定的线路外，其余启用中的线路全部停用（含检测异常）。</span>
+                置顶线路始终保留。
+            </div>
+        </div>
+        <div style="margin-top:8px;color:#909399;font-size:12px;">当前分类启用中 <b>{{ countEnabled() }}</b> 条；预计停用 <b style="color:#f56c6c;">{{ pauseTargets().length }}</b> 条、保留 <b style="color:#67c23a;">{{ countEnabled() - pauseTargets().length }}</b> 条</div>
+        <div slot="footer">
+            <el-button size="small" @click="pauseOtherVisible = false">取消</el-button>
+            <el-button type="danger" size="small" :loading="pauseOtherLoading" @click="doPauseOther">确认停用</el-button>
+        </div>
+    </el-dialog>
+    <el-dialog title="TG 频道批量导入" :visible.sync="tgImportVisible" width="640px" append-to-body>
+        <div style="margin-bottom:10px;color:#606266;font-size:13px;line-height:1.8;">
+            每行一个、或用逗号 / 空格分隔频道 ID；直接粘贴 <code style="background:#f5f7fa;padding:1px 4px;border-radius:3px;">export CHANNELS=a,b,c</code> 这种格式也可以，会自动解析。
+            支持 <code style="background:#f5f7fa;padding:1px 4px;border-radius:3px;">@频道名</code> 和 <code style="background:#f5f7fa;padding:1px 4px;border-radius:3px;">https://t.me/s/频道名</code>。
+            已存在的频道自动跳过，不会重复添加。
+        </div>
+        <el-input type="textarea" v-model="tgImportText" :rows="10" placeholder="例如：&#10;export CHANNELS=tgsearchers5,Aliyun_4K_Movies,bdbdndn11&#10;或每行一个频道 ID"></el-input>
+        <div slot="footer">
+            <el-button size="small" @click="tgImportVisible = false">取消</el-button>
+            <el-button type="primary" size="small" :loading="tgImporting" @click="doTgImport">导入</el-button>
+        </div>
+    </el-dialog>
+<el-dialog title="批量导入插件" :visible.sync="psImportVisible" width="min(640px, 92vw)" append-to-body>
+        <div style="margin-bottom:10px;color:#606266;font-size:13px;line-height:1.8;">
+            直接粘贴 PanSou 的 <code style="background:#f5f7fa;padding:1px 4px;border-radius:3px;">export ENABLED_PLUGINS=a,b,c</code> 整行即可，逗号 / 空格 / 换行分隔都识别。
+            留空表示把全部插件各建一条线路。
+            <br>已实现的插件正常参与搜索；尚未实现的会先建一条「仅登记」线路（默认停用，健康状态标异常），不会拖慢搜索。
+            已存在的自动跳过。
+        </div>
+        <el-input type="textarea" v-model="psImportKeys" :rows="8" placeholder="例如：export ENABLED_PLUGINS=jutoushe,libvio,duoduo,nyaa"></el-input>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <el-button size="mini" plain @click="psImportKeys = psPresetKeys">填入当前名单（29 个）</el-button>
+            <span style="font-size:12px;color:#909399;">导入后为停用状态，确认可用再逐条启用</span>
+        </div>
+        <div slot="footer">
+            <el-button size="small" @click="psImportVisible = false">取消</el-button>
+            <el-button type="primary" size="small" :loading="psImporting" @click="doImportPlugins">开始导入</el-button>
+        </div>
+    </el-dialog>
+<el-dialog title="搜索调度参数设置" :visible.sync="dialogSchedule" width="720px" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
+        <div style="color:#909399;font-size:12px;margin-bottom:12px;">集中配置 API 接口、插件扩展与 Telegram 频道的并发线程数与单次超时规则，一键保存生效</div>
+
+        <div style="border:1px solid #e4e7ed;border-radius:8px;padding:14px 16px;margin-bottom:14px;background:#fafafa;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div style="font-weight:600;font-size:14px;color:#303133;"><i class="el-icon-open" style="color:#409eff;margin-right:6px;"></i>线路总开关</div>
+                <el-switch v-model="schedule.master_on" active-text="开启" inactive-text="关闭"></el-switch>
+            </div>
+            <div style="font-size:12px;color:#909399;line-height:1.7;margin-top:8px;">控制 Telegram 频道 + 插件扩展 + API 接口三类线路是否参与搜索；关闭只是本次搜索不用线路，<b>不会改动各线路自己的启用状态</b>，重新开启即恢复原样</div>
+        </div>
+        
+        <div style="border:1px solid #e4e7ed;border-radius:8px;padding:14px 16px;margin-bottom:14px;">
+            <div style="font-weight:600;font-size:14px;color:#303133;margin-bottom:10px;"><i class="el-icon-connection" style="color:#409eff;margin-right:6px;"></i>API 接口调度</div>
+            <div style="font-size:12px;color:#606266;margin-bottom:6px;">API 网络代理（如 http://用户名:密码@代理主机:端口）</div>
+            <el-input size="small" v-model.trim="schedule.api_proxy" placeholder="留空则使用系统直连" clearable></el-input>
+            <div style="font-size:12px;color:#909399;line-height:1.7;margin:8px 0 10px;">API 搜索与接口测试均经此代理发出，支持 http / https / socks5 / socks5h；代理不可用时请求直接失败，不会回退直连</div>
+            <el-row :gutter="16">
+                <el-col :span="12">
+                    <div style="font-size:12px;color:#606266;margin-bottom:6px;">单 API 请求超时（秒）</div>
+                    <el-input size="small" v-model.number="schedule.api_timeout" type="number"></el-input>
+                </el-col>
+                <el-col :span="12">
+                    <div style="font-size:12px;color:#606266;margin-bottom:6px;">API 并发线程数</div>
+                    <el-input size="small" v-model.number="schedule.api_threads" type="number"></el-input>
+                </el-col>
+            </el-row>
+        </div>
+
+        <div style="border:1px solid #e4e7ed;border-radius:8px;padding:14px 16px;margin-bottom:14px;">
+            <div style="font-weight:600;font-size:14px;color:#303133;margin-bottom:10px;"><i class="el-icon-s-grid" style="color:#409eff;margin-right:6px;"></i>插件扩展调度</div>
+            <div style="font-size:12px;color:#606266;margin-bottom:6px;">插件网络代理（如 http://127.0.0.1:7897）</div>
+            <el-input size="small" v-model.trim="schedule.plugin_proxy" placeholder="留空则使用系统直连" clearable></el-input>
+            <el-row :gutter="16" style="margin-top:10px;">
+                <el-col :span="12">
+                    <div style="font-size:12px;color:#606266;margin-bottom:6px;">单插件总超时（秒）</div>
+                    <el-input size="small" v-model.number="schedule.plugin_timeout" type="number"></el-input>
+                </el-col>
+                <el-col :span="12">
+                    <div style="font-size:12px;color:#606266;margin-bottom:6px;">插件并发线程数</div>
+                    <el-input size="small" v-model.number="schedule.plugin_threads" type="number"></el-input>
+                </el-col>
+            </el-row>
+            <div style="font-size:12px;color:#909399;line-height:1.7;margin-top:8px;">部分源站被 DNS 污染/SNI 阻断直连不可达，配置代理即可恢复连通；超时为单个插件完成本次搜索的总时长上限，超时即放弃该源</div>
+        </div>
+
+        <div style="border:1px solid #e4e7ed;border-radius:8px;padding:14px 16px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <div style="font-weight:600;font-size:14px;color:#303133;"><i class="el-icon-position" style="color:#409eff;margin-right:6px;"></i>Telegram 抓取调度</div>
+                <div style="font-size:12px;color:#606266;">启用频道搜索 <el-switch v-model="schedule.tg_enable" style="margin-left:6px;"></el-switch></div>
+            </div>
+            <div style="font-size:12px;color:#606266;margin-bottom:6px;">Telegram 网络代理（如 socks5://127.0.0.1:7890）</div>
+            <el-input size="small" v-model.trim="schedule.tg_proxy" placeholder="留空则使用系统直连" clearable></el-input>
+            <el-row :gutter="16" style="margin-top:10px;">
+                <el-col :span="12">
+                    <div style="font-size:12px;color:#606266;margin-bottom:6px;">单频道超时（秒）</div>
+                    <el-input size="small" v-model.number="schedule.tg_timeout" type="number"></el-input>
+                </el-col>
+                <el-col :span="12">
+                    <div style="font-size:12px;color:#606266;margin-bottom:6px;">并发拉取线程数</div>
+                    <el-input size="small" v-model.number="schedule.tg_threads" type="number"></el-input>
+                </el-col>
+            </el-row>
+            <div style="font-size:12px;color:#909399;line-height:1.7;margin-top:8px;">抓取 Telegram 公开频道预览页（t.me/s/...）；网络受限环境下配置代理即可恢复连通</div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:16px;">
+            <el-button size="small" @click="dialogSchedule = false">取消</el-button>
+            <el-button type="primary" size="small" :loading="scheduleSaving" @click="saveSchedule">保存设置</el-button>
+        </div>
+
+        <div style="border-bottom:1px solid #e4e7ed;margin:6px 0 12px;padding-bottom:8px;font-size:13px;font-weight:600;color:#303133;">批量管理（当前分类：{{ activeTabName }}）</div>
+        <el-table ref="schedTable" :data="schedRows" size="mini" max-height="280" border @selection-change="onSchedSelect">
+            <el-table-column type="selection" width="46" align="center"></el-table-column>
+            <el-table-column prop="id" label="ID" width="60" align="center"></el-table-column>
+            <el-table-column prop="name" label="线路名称" min-width="130" show-overflow-tooltip></el-table-column>
+            <el-table-column label="启用" width="64" align="center">
+                <template slot-scope="scope">
+                    <el-switch v-model="scope.row._en"></el-switch>
+                </template>
+            </el-table-column>
+            <el-table-column label="网盘类型（可多选）" min-width="210">
+                <template slot-scope="scope">
+                    <el-select v-model="scope.row.pts" multiple size="mini" collapse-tags placeholder="选择网盘" style="width:100%;">
+                        <el-option :value="0" label="夸克"></el-option>
+                        <el-option :value="2" label="百度"></el-option>
+                        <el-option :value="3" label="UC"></el-option>
+                        <el-option :value="4" label="迅雷"></el-option>
+                    </el-select>
+                </template>
+            </el-table-column>
+            <el-table-column label="取数" width="98" align="center">
+                <template slot-scope="scope">
+                    <el-input-number v-model="scope.row.count" :min="0" :max="100" size="mini" controls-position="right" style="width:78px;"></el-input-number>
+                </template>
+            </el-table-column>
+            <el-table-column label="排序" width="98" align="center">
+                <template slot-scope="scope">
+                    <el-input-number v-model="scope.row.weight" :min="0" :max="9999" size="mini" controls-position="right" style="width:78px;"></el-input-number>
+                </template>
+            </el-table-column>
+        </el-table>
+        <div style="margin:10px 0 4px;padding:8px 10px;background:#f8f9fb;border:1px solid #ebeef5;border-radius:6px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span style="font-size:12px;color:#606266;">批量修改网盘类型：</span>
+            <el-checkbox-group v-model="schedBatchPts">
+                <el-checkbox :label="0">夸克</el-checkbox>
+                <el-checkbox :label="2">百度</el-checkbox>
+                <el-checkbox :label="3">UC</el-checkbox>
+                <el-checkbox :label="4">迅雷</el-checkbox>
+            </el-checkbox-group>
+            <el-button size="mini" type="primary" plain @click="applySchedPantype">应用到已勾选线路</el-button>
+            <span style="font-size:12px;color:#909399;">（改完记得点下方「保存勾选的线路」）</span>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:8px;">
+            <el-button size="mini" @click="toggleSchedAll">勾选/取消本类全部</el-button>
+            <span style="color:#909399;font-size:12px;">已勾选 {{ schedSelected.length }} / {{ schedRows.length }} 条，未勾选的不会被修改</span>
+            <span style="flex:1;"></span>
+            <el-button type="danger" plain size="small" @click="batchDeleteSched">批量删除勾选</el-button>
+            <el-button type="primary" size="small" :loading="scheduleSaving" @click="saveSchedRows">保存勾选的线路</el-button>
+        </div>
+    </el-dialog>
+
     <el-dialog title="添加线路" :visible.sync="dialogFormAdd" width="750px" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false'>
+        :close-on-click-modal='true'>
         <el-form :model="formAdd" :rules="rules" ref="formAdd">
 
             <el-form-item prop="pantype" label="网盘类型" :label-width="formLabelWidth">
-                <el-radio-group v-model="formAdd.pantype">
-                    <el-radio :label="0">夸克网盘</el-radio>
-                    <el-radio :label="2">百度网盘</el-radio>
-                    <el-radio :label="3">UC网盘</el-radio>
-                    <el-radio :label="4">迅雷云盘</el-radio>
-                </el-radio-group>
+                <el-checkbox-group v-model="pantypeAdd">
+                    <el-checkbox :label="0">夸克网盘</el-checkbox>
+                    <el-checkbox :label="2">百度网盘</el-checkbox>
+                    <el-checkbox :label="3">UC网盘</el-checkbox>
+                    <el-checkbox :label="4">迅雷云盘</el-checkbox>
+                </el-checkbox-group>
+                <el-button type="text" size="mini" style="margin-left:8px;" @click="toggleAllPantype('add')">{{ pantypeAdd.length === 4 ? '取消全选' : '全选' }}</el-button>
+                <div style="color:#909399;font-size:12px;line-height:1.6;">可多选：这条接口同时支持哪些网盘，前台按用户所选的网盘类型只提取对应网盘的链接。</div>
             </el-form-item>
 
             <el-form-item prop="name" label="线路名称" :label-width="formLabelWidth">
-                <el-input size="medium" autocomplete="off" v-model="formAdd.name"></el-input>
+                <el-input size="medium" autocomplete="off" v-model="formAdd.name" placeholder="可不填，默认取频道名 / 插件名 / 域名"></el-input>
             </el-form-item>
 
             <el-form-item prop="count" label="总数限制" :label-width="formLabelWidth">
@@ -175,21 +713,66 @@
 
             <el-form-item prop="type" label="类型" :label-width="formLabelWidth">
                 <el-radio-group v-model="formAdd.type">
-                    <el-radio label="api">API接口</el-radio>
-                    <el-radio label="tg">TG频道</el-radio>
-                    <el-radio label="html">网页爬虫</el-radio>
+                    <el-radio label="api">接口（API）</el-radio>
+                    <el-radio label="tg">Telegram 频道</el-radio>
                 </el-radio-group>
-                <p style="color: red;" v-if="formAdd.type=='html'">不推荐！网页爬虫：配置复杂，请自行看描述；功能由AI编写，如无法获取也没法😄</p>
-                <p style="color: red;" v-else-if="formAdd.type=='tg'">国内服务器无法使用；比如：https://t.me/s/NewQuark 就填写NewQuark即可
+                <span style="margin-left:30px;color:#606266;font-size:14px;">插件扩展</span>
+                <el-radio-group v-model="formAdd.type" style="margin-left:12px;">
+                    <el-radio label="ps">站点插件</el-radio>
+                </el-radio-group>
+                <p style="color: red;" v-if="formAdd.type=='tg'">国内服务器无法使用；比如：https://t.me/s/NewQuark 就填写NewQuark即可
                 </p>
             </el-form-item>
 
             <el-form-item prop="url" label="TG频道" :label-width="formLabelWidth" v-if="formAdd.type === 'tg'">
                 <el-input size="medium" autocomplete="off" v-model="formAdd.url"></el-input>
             </el-form-item>
-            <el-form-item prop="url" label="目标网址" :label-width="formLabelWidth" v-else-if="formAdd.type === 'html'">
-                <el-input size="medium" autocomplete="off" v-model="formAdd.url"></el-input>
-                <span style="color: #999;">比如：https://www.baidu.com/s?wd={keyword}，{keyword}是固定词请勿修改</span>
+            <el-form-item prop="url" label="插件" :label-width="formLabelWidth" v-else-if="formAdd.type === 'ps'">
+                <el-select v-model="formAdd.url" filterable allow-create default-first-option placeholder="选择已安装插件，或直接输入插件键" style="width:100%;">
+                    <el-option v-for="p in pluginOptions" :key="p.key" :label="p.title + '（' + p.key + '）'" :value="p.key"></el-option>
+                </el-select>
+                <span style="color:#909399;font-size:12px;display:block;line-height:1.6;">
+                    插件键 = <code>app/api/plugin/</code> 下某个 <code>*Plugin.php</code> 里 <code>name()</code> 的返回值（现有：<code>aipan</code> 爱盼 / <code>duoduo</code> 多多影视 / <code>hdmoli</code> HDmoli / <code>pansou</code> PanSou 接口）；<br>
+                    抓取地址和解析逻辑都在对应的 PHP 文件里改，它继承 <code>BasePlugin</code>，改完直接生效；对接 PanSou 服务写成 <code>pansou|http://1.2.3.4:8888</code>
+                </span>
+            </el-form-item>
+            <el-form-item label="文档镜像" :label-width="formLabelWidth" v-if="formAdd.type === 'ps' && isDocUrl(formAdd.url)">
+                <div style="line-height:1.7;width:100%;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <input type="file" accept=".txt,.md,.markdown,.html,.htm,.doc,.docx" :disabled="docMirrorUploading || docMirrorAppending" @change="uploadDocMirrorFile($event, 'add')" style="font-size:12px;max-width:220px;" />
+                        <span style="font-size:12px;color:#67c23a;" v-if="docMirrorInfoAdd">{{ docMirrorInfoAdd }}</span>
+                        <span style="font-size:12px;color:#909399;" v-else>选文件即上传到服务器保存为镜像（.txt / .md / .html / .doc / .docx，最大 20MB，全文保存不截取）</span>
+                    </div>
+                    <div style="margin-top:6px;font-size:12px;" v-if="docMirrorUploading">
+                        <template v-if="docMirrorStage === 'upload'">
+                            <el-progress :percentage="docMirrorProgress" :stroke-width="10" :status="docMirrorProgress >= 100 ? 'success' : null"></el-progress>
+                            <div style="color:#909399;margin-top:2px;">正在上传文件到服务器：{{ docMirrorProgress }}%</div>
+                        </template>
+                        <div style="color:#409EFF;" v-else>
+                            <el-progress :percentage="100" :indeterminate="true" :duration="2" :stroke-width="10"></el-progress>
+                            <div style="margin-top:2px;">⏳ 服务器正在读取文件、解析「名称 + 链接」…（文件越大越久，请稍候）</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:6px;font-size:12px;color:#409EFF;" v-else-if="docMirrorAppending">
+                        <el-progress :percentage="100" :indeterminate="true" :duration="2" :stroke-width="8"></el-progress>
+                        <div style="margin-top:2px;">⏳ 正在保存到镜像并重新解析预览…</div>
+                    </div>
+                    <div style="font-size:12px;color:#909399;margin-top:4px;" v-if="docMirrorKeyAdd">当前镜像文件：{{ docMirrorKeyAdd }}.txt<span v-if="docMirrorSizeAdd" style="color:#409EFF;">（{{ docMirrorSizeAdd }}）</span>（重新选文件会覆盖它；下面输入的内容会追加到末尾）</div>
+                    <div style="margin-top:8px;">
+                        <el-input type="textarea" :rows="3" v-model="docMirrorTextAdd" placeholder="手动新增内容：要追加到文档末尾的文字。每行一条，例：第一行写剧名，第二行写 链接：https://..."></el-input>
+                        <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <el-button size="mini" type="primary" plain :loading="docMirrorAppending" :disabled="docMirrorUploading" @click="appendDocMirror('add')">新增到文档</el-button>
+                            <span style="font-size:12px;color:#909399;">把上面输入的内容保存到服务器上的镜像文件末尾</span>
+                        </div>
+                    </div>
+                    <div style="margin-top:8px;font-size:12px;color:#606266;background:#f5f7fa;border-radius:4px;padding:6px 10px;" v-if="docMirrorPreviewAdd.length">
+                        <div style="color:#909399;">预览前 {{ docMirrorPreviewAdd.length }} 条：</div>
+                        <div v-for="(it, idx) in docMirrorPreviewAdd" :key="idx" style="line-height:1.8;word-break:break-all;">
+                            {{ idx + 1 }}. {{ it.title }} <span style="color:#409EFF;">{{ it.url }}</span><span v-if="it.count > 1" style="color:#909399;">（共 {{ it.count }} 个链接）</span>
+                        </div>
+                    </div>
+                    <div style="margin-top:4px;font-size:12px;color:#909399;" v-else-if="docMirrorKeyAdd">还没解析出「名称 + 网盘链接」条目（文档里需要有夸克/百度/UC/迅雷/阿里网盘链接）</div>
+                </div>
             </el-form-item>
             <el-form-item prop="url" label="接口地址" :label-width="formLabelWidth" v-else>
                 <el-input size="medium" autocomplete="off" v-model="formAdd.url"></el-input>
@@ -222,58 +805,6 @@
                 </el-form-item>
             </block>
 
-            <block v-if="formAdd.type === 'html'">
-
-                <el-form-item prop="html_item" label="内容标签" :label-width="formLabelWidth">
-                    <el-input size="medium" autocomplete="off" v-model="formAdd.html_item"></el-input>
-                    <span style="color: #999;line-height: 1.4;display: block;">
-                        请填写用于循环内容的 HTML 标签和 class，用于提取数据列表。格式：标签名+class名
-                        <br>
-                        示例：<br>
-                        div+item （选择所有 class="item" 的 div 标签）<br>
-                        article+post （选择所有 class="post" 的 article 标签）<br>
-                        li+result-item hot（选择所有 class 同时包含 "result-item" 和 "hot" 的 li 标签）
-                    </span>
-                </el-form-item>
-
-                <el-form-item prop="html_title" label="标题标签" :label-width="formLabelWidth">
-                    <el-input size="medium" autocomplete="off" v-model="formAdd.html_title"></el-input>
-                    <span style="color: #999; line-height: 1.4; display: block;">
-                        标题标签是循环项中用于提取标题文字的元素；格式：标签名+class名。<br>
-                        例如：<br>
-                        h3+title 表示选择 `&lt;h3 class="title"&gt;` 标签作为标题内容<br>
-                        a+link 表示 `&lt;a class="link"&gt;` 标签中的文本作为标题<br>
-                        div+content-title 表示 `&lt;div class="content-title"&gt;` 标签作为标题
-                    </span>
-                </el-form-item>
-
-                <el-form-item prop="html_type" label="详情页" :label-width="formLabelWidth">
-                    <el-radio-group v-model="formAdd.html_type">
-                        <el-radio :label="0">不需要</el-radio>
-                        <el-radio :label="1">需要</el-radio>
-                    </el-radio-group>
-                    <p style="color: #999;">如果网盘链接不在列表页中，而是需要进入详情页后才能获取，请选择“需要”</p>
-                </el-form-item>
-
-                <el-form-item prop="html_url" label="详情页标签" :label-width="formLabelWidth" v-if="formAdd.html_type==1">
-                    <el-input size="medium" autocomplete="off" v-model="formAdd.html_url"></el-input>
-                    <span style="color: #999; line-height: 1.4; display: block;">
-                        详情页标签是循环项中用于提取详情页网址的元素；格式：a+class名。只能a标签<br>
-                        例如：<br>
-                        a+post_url 表示获取元素 `&lt;a class="post_url" href="https://.."&gt;` 上的href的值
-                    </span>
-                </el-form-item>
-
-                <el-form-item prop="html_url2" label="网盘链接" :label-width="formLabelWidth">
-                    <el-input size="medium" autocomplete="off" v-model="formAdd.html_url2"></el-input>
-                    <span style="color: #999; line-height: 1.4; display: block;">
-                        网盘链接标签是循环项中用于提取网盘链接的元素；格式：标签名+class名。<br>
-                        将提取该元素第一个出现的网盘链接
-                    </span>
-                </el-form-item>
-
-            </block>
-
             <el-form-item prop="weight" label="排序" :label-width="formLabelWidth">
                 <el-input-number v-model="formAdd.weight" :min="0" :max="999" size="medium" style="width: 120px;"
                     controls-position="right" />
@@ -289,18 +820,20 @@
     </el-dialog>
     <!-- 修改框 -->
     <el-dialog title="修改线路" :visible.sync="dialogFormEdit" width="750px" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false'>
+        :close-on-click-modal='true'>
         <el-form :model="formEdit" :rules="rules" ref="formEdit">
             <el-form-item prop="pantype" label="网盘类型" :label-width="formLabelWidth">
-                <el-radio-group v-model="formEdit.pantype">
-                    <el-radio :label="0">夸克网盘</el-radio>
-                    <el-radio :label="2">百度网盘</el-radio>
-                    <el-radio :label="3">UC网盘</el-radio>
-                    <el-radio :label="4">迅雷云盘</el-radio>
-                </el-radio-group>
+                <el-checkbox-group v-model="pantypeEdit">
+                    <el-checkbox :label="0">夸克网盘</el-checkbox>
+                    <el-checkbox :label="2">百度网盘</el-checkbox>
+                    <el-checkbox :label="3">UC网盘</el-checkbox>
+                    <el-checkbox :label="4">迅雷云盘</el-checkbox>
+                </el-checkbox-group>
+                <el-button type="text" size="mini" style="margin-left:8px;" @click="toggleAllPantype('edit')">{{ pantypeEdit.length === 4 ? '取消全选' : '全选' }}</el-button>
+                <div style="color:#909399;font-size:12px;line-height:1.6;">可多选：这条接口同时支持哪些网盘，前台按用户所选的网盘类型只提取对应网盘的链接。</div>
             </el-form-item>
             <el-form-item prop="name" label="线路名称" :label-width="formLabelWidth">
-                <el-input size="medium" autocomplete="off" v-model="formEdit.name"></el-input>
+                <el-input size="medium" autocomplete="off" v-model="formEdit.name" placeholder="可不填，默认取频道名 / 插件名 / 域名"></el-input>
             </el-form-item>
 
             <el-form-item prop="count" label="总数限制" :label-width="formLabelWidth">
@@ -311,21 +844,66 @@
 
             <el-form-item prop="type" label="类型" :label-width="formLabelWidth">
                 <el-radio-group v-model="formEdit.type">
-                    <el-radio label="api">API接口</el-radio>
-                    <el-radio label="tg">TG频道</el-radio>
-                    <el-radio label="html">网页爬虫</el-radio>
+                    <el-radio label="api">接口（API）</el-radio>
+                    <el-radio label="tg">Telegram 频道</el-radio>
                 </el-radio-group>
-                <p style="color: red;" v-if="formEdit.type=='html'">不推荐！网页爬虫：配置复杂，请自行看描述；功能由AI编写，如无法获取也没法😄</p>
-                <p style="color: red;" v-else-if="formEdit.type=='tg'">国内服务器无法使用；比如：https://t.me/s/NewQuark
+                <span style="margin-left:30px;color:#606266;font-size:14px;">插件扩展</span>
+                <el-radio-group v-model="formEdit.type" style="margin-left:12px;">
+                    <el-radio label="ps">站点插件</el-radio>
+                </el-radio-group>
+                <p style="color: red;" v-if="formEdit.type=='tg'">国内服务器无法使用；比如：https://t.me/s/NewQuark
                     就填写NewQuark即可</p>
             </el-form-item>
 
             <el-form-item prop="url" label="TG频道" :label-width="formLabelWidth" v-if="formEdit.type === 'tg'">
                 <el-input size="medium" autocomplete="off" v-model="formEdit.url"></el-input>
             </el-form-item>
-            <el-form-item prop="url" label="目标网址" :label-width="formLabelWidth" v-else-if="formEdit.type === 'html'">
-                <el-input size="medium" autocomplete="off" v-model="formEdit.url"></el-input>
-                <span style="color: #999;">比如：https://www.baidu.com/s?wd={keyword}，{keyword}是固定词请勿修改</span>
+            <el-form-item prop="url" label="插件" :label-width="formLabelWidth" v-else-if="formEdit.type === 'ps'">
+                <el-select v-model="formEdit.url" filterable allow-create default-first-option placeholder="选择已安装插件，或直接输入插件键" style="width:100%;">
+                    <el-option v-for="p in pluginOptions" :key="p.key" :label="p.title + '（' + p.key + '）'" :value="p.key"></el-option>
+                </el-select>
+                <span style="color:#909399;font-size:12px;display:block;line-height:1.6;">
+                    插件键 = <code>app/api/plugin/</code> 下某个 <code>*Plugin.php</code> 里 <code>name()</code> 的返回值（现有：<code>aipan</code> 爱盼 / <code>duoduo</code> 多多影视 / <code>hdmoli</code> HDmoli / <code>pansou</code> PanSou 接口）；<br>
+                    抓取地址和解析逻辑都在对应的 PHP 文件里改，它继承 <code>BasePlugin</code>，改完直接生效；对接 PanSou 服务写成 <code>pansou|http://1.2.3.4:8888</code>
+                </span>
+            </el-form-item>
+            <el-form-item label="文档镜像" :label-width="formLabelWidth" v-if="formEdit.type === 'ps' && isDocUrl(formEdit.url)">
+                <div style="line-height:1.7;width:100%;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <input type="file" accept=".txt,.md,.markdown,.html,.htm,.doc,.docx" :disabled="docMirrorUploading || docMirrorAppending" @change="uploadDocMirrorFile($event, 'edit')" style="font-size:12px;max-width:220px;" />
+                        <span style="font-size:12px;color:#67c23a;" v-if="docMirrorInfoEdit">{{ docMirrorInfoEdit }}</span>
+                        <span style="font-size:12px;color:#909399;" v-else>选文件即上传到服务器保存为镜像（.txt / .md / .html / .doc / .docx，最大 20MB，全文保存不截取）</span>
+                    </div>
+                    <div style="margin-top:6px;font-size:12px;" v-if="docMirrorUploading">
+                        <template v-if="docMirrorStage === 'upload'">
+                            <el-progress :percentage="docMirrorProgress" :stroke-width="10" :status="docMirrorProgress >= 100 ? 'success' : null"></el-progress>
+                            <div style="color:#909399;margin-top:2px;">正在上传文件到服务器：{{ docMirrorProgress }}%</div>
+                        </template>
+                        <div style="color:#409EFF;" v-else>
+                            <el-progress :percentage="100" :indeterminate="true" :duration="2" :stroke-width="10"></el-progress>
+                            <div style="margin-top:2px;">⏳ 服务器正在读取文件、解析「名称 + 链接」…（文件越大越久，请稍候）</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:6px;font-size:12px;color:#409EFF;" v-else-if="docMirrorAppending">
+                        <el-progress :percentage="100" :indeterminate="true" :duration="2" :stroke-width="8"></el-progress>
+                        <div style="margin-top:2px;">⏳ 正在保存到镜像并重新解析预览…</div>
+                    </div>
+                    <div style="font-size:12px;color:#909399;margin-top:4px;" v-if="docMirrorKeyEdit">当前镜像文件：{{ docMirrorKeyEdit }}.txt<span v-if="docMirrorSizeEdit" style="color:#409EFF;">（{{ docMirrorSizeEdit }}）</span>（重新选文件会覆盖它；下面输入的内容会追加到末尾）</div>
+                    <div style="margin-top:8px;">
+                        <el-input type="textarea" :rows="3" v-model="docMirrorTextEdit" placeholder="手动新增内容：要追加到文档末尾的文字。每行一条，例：第一行写剧名，第二行写 链接：https://..."></el-input>
+                        <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <el-button size="mini" type="primary" plain :loading="docMirrorAppending" :disabled="docMirrorUploading" @click="appendDocMirror('edit')">新增到文档</el-button>
+                            <span style="font-size:12px;color:#909399;">把上面输入的内容保存到服务器上的镜像文件末尾</span>
+                        </div>
+                    </div>
+                    <div style="margin-top:8px;font-size:12px;color:#606266;background:#f5f7fa;border-radius:4px;padding:6px 10px;" v-if="docMirrorPreviewEdit.length">
+                        <div style="color:#909399;">预览前 {{ docMirrorPreviewEdit.length }} 条：</div>
+                        <div v-for="(it, idx) in docMirrorPreviewEdit" :key="idx" style="line-height:1.8;word-break:break-all;">
+                            {{ idx + 1 }}. {{ it.title }} <span style="color:#409EFF;">{{ it.url }}</span><span v-if="it.count > 1" style="color:#909399;">（共 {{ it.count }} 个链接）</span>
+                        </div>
+                    </div>
+                    <div style="margin-top:4px;font-size:12px;color:#909399;" v-else-if="docMirrorKeyEdit">还没解析出「名称 + 网盘链接」条目（文档里需要有夸克/百度/UC/迅雷/阿里网盘链接）</div>
+                </div>
             </el-form-item>
             <el-form-item prop="url" label="接口地址" :label-width="formLabelWidth" v-else>
                 <el-input size="medium" autocomplete="off" v-model="formEdit.url"></el-input>
@@ -358,58 +936,6 @@
                 </el-form-item>
             </block>
 
-            <block v-if="formEdit.type === 'html'">
-
-                <el-form-item prop="html_item" label="内容标签" :label-width="formLabelWidth">
-                    <el-input size="medium" autocomplete="off" v-model="formEdit.html_item"></el-input>
-                    <span style="color: #999;line-height: 1.4;display: block;">
-                        请填写用于循环内容的 HTML 标签和 class，用于提取数据列表。格式：标签名+class名
-                        <br>
-                        示例：<br>
-                        div+item （选择所有 class="item" 的 div 标签）<br>
-                        article+post （选择所有 class="post" 的 article 标签）<br>
-                        li+result-item hot（选择所有 class 同时包含 "result-item" 和 "hot" 的 li 标签）
-                    </span>
-                </el-form-item>
-
-                <el-form-item prop="html_title" label="标题标签" :label-width="formLabelWidth">
-                    <el-input size="medium" autocomplete="off" v-model="formEdit.html_title"></el-input>
-                    <span style="color: #999; line-height: 1.4; display: block;">
-                        标题标签是循环项中用于提取标题文字的元素；格式：标签名+class名。<br>
-                        例如：<br>
-                        h3+title 表示选择 `&lt;h3 class="title"&gt;` 标签作为标题内容<br>
-                        a+link 表示 `&lt;a class="link"&gt;` 标签中的文本作为标题<br>
-                        div+content-title 表示 `&lt;div class="content-title"&gt;` 标签作为标题
-                    </span>
-                </el-form-item>
-
-                <el-form-item prop="html_type" label="详情页" :label-width="formLabelWidth">
-                    <el-radio-group v-model="formEdit.html_type">
-                        <el-radio :label="0">不需要</el-radio>
-                        <el-radio :label="1">需要</el-radio>
-                    </el-radio-group>
-                    <p style="color: #999;">如果网盘链接不在列表页中，而是需要进入详情页后才能获取，请选择“需要”</p>
-                </el-form-item>
-
-                <el-form-item prop="html_url" label="详情页标签" :label-width="formLabelWidth" v-if="formEdit.html_type==1">
-                    <el-input size="medium" autocomplete="off" v-model="formEdit.html_url"></el-input>
-                    <span style="color: #999; line-height: 1.4; display: block;">
-                        详情页标签是循环项中用于提取详情页网址的元素；格式：a+class名。只能a标签<br>
-                        例如：<br>
-                        a+post_url 表示获取元素 `&lt;a class="post_url" href="https://.."&gt;` 上的href的值
-                    </span>
-                </el-form-item>
-
-                <el-form-item prop="html_url2" label="网盘链接" :label-width="formLabelWidth">
-                    <el-input size="medium" autocomplete="off" v-model="formEdit.html_url2"></el-input>
-                    <span style="color: #999; line-height: 1.4; display: block;">
-                        网盘链接标签是循环项中用于提取网盘链接的元素；格式：标签名+class名。<br>
-                        将提取该元素第一个出现的网盘链接
-                    </span>
-                </el-form-item>
-
-            </block>
-
             <el-form-item prop="weight" label="排序" :label-width="formLabelWidth">
                 <el-input-number v-model="formEdit.weight" :min="0" :max="999" size="medium" style="width: 120px;"
                     controls-position="right" />
@@ -430,41 +956,351 @@
             el: '#app',
             data() {
                 this.getList();
+                this.getTestKeyword();
+                this.getTabOrder();
+                this.loadPlugins();
                 this.loadPanport();
                 this.getPanport();
                 return {
                     panport: {
-                        panport_base_url: '',
                         panport_fallback_key: '',
                         panport_transfer_key: ''
                     },
                     formLabelWidth: '90px',
+                    pluginOptions: [],
+                    docMirrorKeyAdd: '',
+                    docMirrorKeyEdit: '',
+                    docMirrorInfoAdd: '',
+                    docMirrorInfoEdit: '',
+                    docMirrorSizeAdd: '',
+                    docMirrorSizeEdit: '',
+                    docMirrorTextAdd: '',
+                    docMirrorTextEdit: '',
+                    docMirrorPreviewAdd: [],
+                    docMirrorPreviewEdit: [],
+                    docMirrorUploading: false,
+                    docMirrorAppending: false,
+                    docMirrorProgress: 0,
+                    docMirrorStage: '',
+                    psImporting: false,
                     dialogFormAdd: false,
                     dialogFormEdit: false,
                     loading: true,
+                    testingAll: false,
+                    testKeyword: '仙逆',
+                    kwSaving: false,
+                    testProgress: { done: 0, total: 0, ok: 0, nodata: 0, error: 0 },
+                    activeTab: 'api',
+    latencySorting: false, tgImportVisible: false, tgImporting: false, tgImportText: '', pauseOtherVisible: false, pauseOtherLoading: false, pauseKeepText: '', pauseMode: 'top',
+                psImportVisible: false, psImportKeys: '', psPresetKeys: 'jutoushe,labi,libvio,susu,wanou,zhizhen,clxiong,djgou,duoduo,hdmoli,huban,muou,nsgame,ouge,shandian,yunsou,cldi,clmao,cyg,gying,hunhepan,nyaa,pansearch,thepiratebay,xb6v,xdpan,xiaozhang,u3c3',
+                    dragFromIndex: -1,
+                    rankDragIndex: -1,
+                    rankListKey: '',
+                    dialogSchedule: false,
+                    scheduleSaving: false,
+                    schedule: { api_proxy: '', api_timeout: 12, api_threads: 8, plugin_proxy: '', plugin_timeout: 10, plugin_threads: 6, tg_enable: true, tg_proxy: '', tg_timeout: 10, tg_threads: 4, master_on: true },
+                    schedRows: [],
+                    schedSelected: [],
+                    schedBatchPts: [0, 2, 3, 4],
+                    tabOn: 'cursor:pointer;padding:5px 8px;font-size:13px;color:#409eff;font-weight:600;white-space:nowrap;border-bottom:2px solid #409eff;',
+                    tabOff: 'cursor:pointer;padding:5px 8px;font-size:13px;color:#606266;white-space:nowrap;border-bottom:2px solid transparent;',
+                    cardOn: 'flex:1;min-width:210px;display:flex;align-items:center;gap:16px;padding:14px 18px;border:1px solid #409eff;border-radius:8px;background:#ecf5ff;cursor:pointer;transition:all .15s;',
+                    panelOpen: false,
+                    tabOrder: ['tg', 'api', 'html'],
+                    dragTab: '',
+                    dragOverTab: '',
+                        showDisabled: false,
+                    cardOff: 'flex:1;min-width:210px;display:flex;align-items:center;gap:16px;padding:14px 18px;border:1px solid #e4e7ed;border-radius:8px;background:#fff;cursor:pointer;transition:all .15s;',
+                    pantypeAdd: [0, 2, 3, 4],
+                    pantypeEdit: [],
                     dataList: [],
                     selectList: [],
                     panport: {
                         usePanport: true,
                         useXinyue: true,
-                        baseUrl: '',
+                        searchQueue: [{ key: 'xinyue', label: '盘搜' }, { key: 'panport', label: '全网搜' }],
+                        transferPanport: true,
+                        transferXinyue: true,
+                        transferQueue: [{ key: 'xinyue', label: '心悦转存' }, { key: 'panport', label: '盘搜转存' }],
                         transferKey: '',
                         fallbackKey: '',
                         webhook: '',
                         mobileCookie: '',
-                        pickId: '',
-                        lines: []
+                        cacheMin: 10,
+                        searchTypes: ['0', '2'],
+                        maxPerType: 50,
+                        tgC1: 12,
+                        tgC2: 24,
+                        tgC3: 48,
+                        chkFirst: 10,
+                        chkBatch: 20,
+                        chkTestBusy: false,
+                        chkTestResult: '',
+                        tgTestBusy: false,
+                        tgTestResult: '',
+                        matchMode: 'smart',
+                        minLen: 2,
+                        rateLimit: 5,
+                        ipConc: 1,
+                        blockInput: true,
+                        purifyOutput: true,
+                        sensitive: '',
+                        cleanEnabled: true,
+                        cleanKeywords: '',
+                        cleanExts: '.jpg,.png,.gif,.webp,.bmp,.pdf,.doc,.docx,.epub,.txt',
+                        cleanMode: 'AND'
                     },
                     formAdd: {
                     },
                     formEdit: {
                     },
                     rules: {
-                        name: [{ required: true, message: '请输入分类名称', trigger: 'blur' }],
+                        name: [],
                     },
                 }
             },
+            watch: {
+                filteredList: function () {
+                    var that = this;
+                    this.$nextTick(function () { that.initRowDrag(); });
+                },
+                // 关闭添加/修改弹窗：若上传了镜像却没点保存，自动删掉服务器上没被任何线路引用的镜像文件
+                dialogFormAdd: function (v) { if (!v) { this.cleanupDocMirrorOrphans(); } },
+                dialogFormEdit: function (v) { if (!v) { this.cleanupDocMirrorOrphans(); } }
+            },
+            computed: {
+                filteredList() {
+                    var tab = this.activeTab;
+                    var isTopRow = function (r) { return (parseInt((r || {}).weight, 10) || 0) >= 1000000; };
+                    var arr = (this.dataList || []).filter(function (r) {
+                        var t = r.type || 'api';
+                        if (tab === 'api') { return t === 'api'; }
+                        if (tab === 'html') { return t === 'ps'; }
+                        return t === tab;
+                    });
+                    return arr.slice().sort(function (a, b) {
+                        // 置顶与非置顶分两类：置顶恒在最前
+                        var ta = isTopRow(a) ? 0 : 1;
+                        var tb = isTopRow(b) ? 0 : 1;
+                        if (ta !== tb) { return ta - tb; }
+                        // 启用的排在前面，未启用的统一排到最后
+                        var sa = String(a.status) === '1' ? 0 : 1;
+                        var sb = String(b.status) === '1' ? 0 : 1;
+                        if (sa !== sb) { return sa - sb; }
+                        var wa = parseInt(a.weight, 10) || 0;
+                        var wb = parseInt(b.weight, 10) || 0;
+                        if (wb !== wa) { return wb - wa; }
+                        return (a.id || 0) - (b.id || 0);
+                    });
+                },
+                disabledCount() {
+                    return (this.filteredList || []).filter(function (r) { return String(r.status) !== '1'; }).length;
+                },
+                activeTabName() {
+                    if (this.activeTab === 'html') { return '插件扩展'; }
+                    if (this.activeTab === 'tg') { return 'Telegram 频道'; }
+                    return 'API 接口';
+                },
+                addLabel() {
+                    if (this.activeTab === 'html') { return '新增插件扩展'; }
+                    if (this.activeTab === 'tg') { return '新增 Telegram 频道'; }
+                    return '新增 API';
+                },
+            },
             methods: {
+                tabLabel(tb) {
+                    if (tb === 'html') { return '插件扩展'; }
+                    if (tb === 'tg') { return 'Telegram 频道'; }
+                    return 'API 接口';
+                },
+                clickTab(tb) {
+                    // 再点一次已展开的卡片 → 收起；点其它卡片 → 切换并展开（同时只展开一个）
+                    if (this.activeTab === tb && this.panelOpen) { this.panelOpen = false; return; }
+                    this.activeTab = tb;
+                    this.panelOpen = true;
+                    this.showDisabled = false;
+                    this.$nextTick(function () {
+                        try {
+                            var t = document.querySelector('.apilist-main-table');
+                            if (t && t.__vue__ && t.__vue__.doLayout) { t.__vue__.doLayout(); }
+                        } catch (e) { }
+                    });
+                },
+                getTabOrder() {
+                    var that = this;
+                    axios.post('/admin/api_list/getTabOrder', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            if (res.data && res.data.code == CODE_SUCCESS && res.data.data && res.data.data.order && res.data.data.order.length) {
+                                // 分类默认选中排在最左的第一个
+                                that.tabOrder = res.data.data.order;
+                                that.activeTab = that.tabOrder[0] || that.activeTab;
+                            }
+                        }).catch(function () { });
+                },
+                saveTabOrder() {
+                    var that = this;
+                    axios.post('/admin/api_list/saveTabOrder', Object.assign({}, PostBase, { order: that.tabOrder.join(',') }))
+                        .then(function (res) {
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                if (res.data.data && res.data.data.order) { that.tabOrder = res.data.data.order; }
+                                that.activeTab = that.tabOrder[0] || that.activeTab;
+                                that.$message.success('分类顺序已保存');
+                            } else {
+                                that.$message.error((res.data && res.data.message) || '保存失败');
+                            }
+                        }).catch(function () { that.$message.error('保存失败'); });
+                },
+                moveTab(tb, dir) {
+                    var arr = this.tabOrder.slice();
+                    var i = arr.indexOf(tb);
+                    var j = i + dir;
+                    if (i < 0 || j < 0 || j >= arr.length) { return; }
+                    var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+                    this.tabOrder = arr;
+                    this.saveTabOrder();
+                },
+                tabDragStart(ev, tb) {
+                    this.dragTab = tb;
+                    try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', tb); } catch (e) { }
+                },
+                tabDragOver(tb) {
+                    if (this.dragTab && this.dragTab !== tb) { this.dragOverTab = tb; }
+                },
+                tabDragEnd() { this.dragTab = ''; this.dragOverTab = ''; },
+                tabDrop(ev, tb) {
+                    var from = this.dragTab;
+                    this.dragTab = ''; this.dragOverTab = '';
+                    if (!from || from === tb) { return; }
+                    var arr = this.tabOrder.slice();
+                    var i = arr.indexOf(from), j = arr.indexOf(tb);
+                    if (i < 0 || j < 0) { return; }
+                    arr.splice(i, 1);
+                    arr.splice(j, 0, from);
+                    this.tabOrder = arr;
+                    this.saveTabOrder();
+                },
+                // 「暂停其它」：解析要保留的线路（名称/频道ID），停用其余启用中的线路（置顶始终保留）
+                pauseKeepSet: function () {
+                    var that = this;
+                    var cleaned = (that.pauseKeepText || '').replace(/[@=\r\n\t]/g, ' ')
+                        .replace(/https?:\/\/t\.me\/(s\/)?/gi, ' ');
+                    var set = {};
+                    cleaned.split(/[,\s]+/).forEach(function (x) {
+                        x = x.trim().toLowerCase();
+                        if (x) { set[x] = 1; }
+                    });
+                    return set;
+                },
+                pauseTargets: function () {
+                    var that = this;
+                    var keep = that.pauseKeepSet();
+                    return (that.filteredList || []).filter(function (r) {
+                        if (String(r.status) !== '1') { return false; }
+                        if (that.isTop(r)) { return false; }
+                        if (that.pauseMode === 'error' && String(r.health_status || '').toLowerCase() !== 'error') { return false; }
+                        var u = String(r.url || '').toLowerCase();
+                        var n = String(r.name || '').toLowerCase();
+                        return !(keep[u] || keep[n]);
+                    });
+                },
+                countEnabled: function () {
+                    return (this.filteredList || []).filter(function (r) { return String(r.status) === '1'; }).length;
+                },
+                doPauseOther: function () {
+                    var that = this;
+                    var targets = that.pauseTargets();
+                    if (!targets.length) { that.$message.warning('当前范围内没有可停用的线路（可能都已置顶或已指定保留）'); return; }
+                    that.$confirm('即将停用 ' + targets.length + ' 条线路，确认执行？', '提示', { type: 'warning' })
+                        .then(function () {
+                            that.pauseOtherLoading = true;
+                            var items = targets.map(function (r) { return { id: r.id, status: 0 }; });
+                            axios.post('/admin/api_list/batchUpdate', Object.assign({}, PostBase, { items: items }))
+                                .then(function (res) {
+                                    that.pauseOtherLoading = false;
+                                    if (res.data && res.data.code == CODE_SUCCESS) {
+                                        that.$message.success('已停用 ' + targets.length + ' 条线路');
+                                        that.pauseOtherVisible = false;
+                                        that.pauseKeepText = '';
+                                        that.pauseMode = 'top';
+                                        that.getList();
+                                    } else {
+                                        that.$message.error((res.data && res.data.message) || '操作失败');
+                                    }
+                                })
+                                .catch(function () { that.pauseOtherLoading = false; that.$message.error('服务器内部错误'); });
+                        })
+                        .catch(function () { });
+                },
+                // TG 频道批量导入：解析文本 → 后端 tgImport（后端跳过已存在频道）
+                doTgImport: function () {
+                    var that = this;
+                    var raw = (that.tgImportText || '').trim();
+                    if (!raw) { that.$message.error('请先粘贴频道列表'); return; }
+                    var cleaned = raw.replace(/export\s+CHANNELS\s*=\s*/i, ' ')
+                        .replace(/https?:\/\/t\.me\/(s\/)?/gi, ' ')
+                        .replace(/[@=\r\n\t]/g, ' ');
+                    var toks = cleaned.split(/[,\s]+/).map(function (x) { return x.trim().toLowerCase(); })
+                        .filter(function (x) { return /^[a-z0-9_]{3,64}$/.test(x); });
+                    var uniq = {};
+                    var channels = [];
+                    toks.forEach(function (x) { if (!uniq[x]) { uniq[x] = 1; channels.push(x); } });
+                    if (!channels.length) { that.$message.error('没有解析到有效频道 ID'); return; }
+                    that.tgImporting = true;
+                    axios.post('/admin/api_list/tgImport', Object.assign({}, PostBase, { channels: channels }))
+                        .then(function (res) {
+                            that.tgImporting = false;
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                var d = res.data.data || {};
+                                that.$message.success('导入完成：新增 ' + (d.inserted || 0) + ' 个，跳过重复 ' + (d.skipped || 0) + ' 个');
+                                that.tgImportVisible = false;
+                                that.tgImportText = '';
+                                that.getList();
+                            } else {
+                                that.$message.error((res.data && res.data.message) || '导入失败');
+                            }
+                        })
+                        .catch(function () { that.tgImporting = false; that.$message.error('服务器内部错误'); });
+                },
+                // 置顶判定：weight 加了 1000000 偏移即为置顶
+                isTop: function (row) {
+                    return (parseInt((row || {}).weight, 10) || 0) >= 1000000;
+                },
+                // 还原成用户填的原始排序值（去掉置顶偏移）
+                baseWeight: function (v) {
+                    var n = parseInt(v, 10) || 0;
+                    return n >= 1000000 ? n - 1000000 : n;
+                },
+                clickTop: function (row) {
+                    var that = this;
+                    axios.post('/admin/api_list/top', Object.assign({}, PostBase, { id: row.id }))
+                        .then(function (res) {
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                that.$message({ message: res.data.message || '操作成功', type: 'success' });
+                                that.getList();
+                            } else {
+                                that.$message.error((res.data && res.data.message) || '操作失败');
+                            }
+                        })
+                        .catch(function () { that.$message.error('服务器内部错误'); });
+                },
+                rowStyle: function (obj) {
+                    var r = (obj && obj.row) || {};
+                    if (String(r.status) !== '1') {
+                        return { cursor: 'move', color: '#c0c4cc' };
+                    }
+                    return { cursor: 'move' };
+                },
+                rowClassName: function (obj) {
+                    var r = (obj && obj.row) || {};
+                    return String(r.status) === '1' ? '' : 'apilist-row-disabled';
+                },
+                cellStyle: function (obj) {
+                    var r = (obj && obj.row) || {};
+                    if (String(r.status) !== '1') {
+                        return { padding: '5px 0', color: '#c0c4cc' };
+                    }
+                    return { padding: '5px 0' };
+                },
                 getPanport() {
                     var that = this;
                     axios.post('/admin/conf/getBaseConfig', Object.assign({}, PostBase))
@@ -494,9 +1330,19 @@
                 },
                 postEdit() {
                     var that = this;
+                    if (!that.pantypeEdit || !that.pantypeEdit.length) { that.$message.error('请至少选择一种网盘类型'); return; }
+                    if (that.formEdit.type === 'ps' && String(that.formEdit.url || '').trim() === 'doc') {
+                        that.$message.error('在线文档插件需要先选择文件上传，保存为文档镜像'); return;
+                    }
+                    that.formEdit.pantype = that.pantypeEdit.join(',');
+                    if (!String(that.formEdit.name || '').trim()) {
+                        that.formEdit.name = that.defaultLineName(that.formEdit.type, that.formEdit.url) || '未命名线路';
+                    }
                     that.$refs["formEdit"].validate((valid) => {
                         if (valid) {
-                            axios.post('/admin/api_list/update', Object.assign({}, PostBase, that.formEdit))
+                            var __editPayload = Object.assign({}, that.formEdit);
+                            if (__editPayload._top) { __editPayload.weight = (parseInt(__editPayload.weight, 10) || 0) + 1000000; }
+                            axios.post('/admin/api_list/update', Object.assign({}, PostBase, __editPayload))
                                 .then(function (response) {
                                     that.getList();
                                     if (response.data.code == CODE_SUCCESS) {
@@ -517,6 +1363,24 @@
                 },
                 postAdd() {
                     var that = this;
+                    if (!that.pantypeAdd || !that.pantypeAdd.length) { that.$message.error('请至少选择一种网盘类型'); return; }
+                    if (that.formAdd.type === 'ps' && !String(that.formAdd.url || '').trim()) {
+                        that.$message.error('请选择要添加的插件'); return;
+                    }
+                    if (that.formAdd.type === 'ps' && String(that.formAdd.url || '').trim() === 'doc') {
+                        that.$message.error('在线文档插件需要先选择文件上传，保存为文档镜像'); return;
+                    }
+                    if (that.formAdd.type === 'tg') {
+                        var __u = String(that.formAdd.url || '').trim().toLowerCase()
+                            .replace(/^https?:\/\/t\.me\/(s\/)?/, '').replace(/^@/, '');
+                        var __hit = (that.dataList || []).some(function (r) { return r.type === 'tg' && String(r.url || '').toLowerCase() === __u; });
+                        if (__u && __hit) { that.$message.error('该 TG 频道已存在，不能重复添加'); return; }
+                        if (__u) { that.formAdd.url = __u; }
+                    }
+                    that.formAdd.pantype = that.pantypeAdd.join(',');
+                    if (!String(that.formAdd.name || '').trim()) {
+                        that.formAdd.name = that.defaultLineName(that.formAdd.type, that.formAdd.url) || '未命名线路';
+                    }
                     that.$refs['formAdd'].validate((valid) => {
                         if (valid) {
                             axios.post('/admin/api_list/add', Object.assign({}, PostBase, that.formAdd))
@@ -540,14 +1404,22 @@
                 },
                 clickAdd() {
                     var that = this;
+                    that.pantypeAdd = [0, 2, 3, 4];
+                    that.docMirrorKeyAdd = '';
+                    that.docMirrorInfoAdd = '';
+                    that.docMirrorSizeAdd = '';
+                    that.docMirrorTextAdd = '';
+                    that.docMirrorPreviewAdd = [];
+                    that.docMirrorProgress = 0;
+                    that.docMirrorStage = '';
+                    var curType = that.activeTab || 'api';
                     that.formAdd = {
-                        pantype: 0,
-                        type: 'api',
+                        pantype: '0,2,3,4',
+                        type: curType === 'html' ? 'ps' : curType,
                         method: 'GET',
                         weight: 0,
                         count: 5,
                         status: true,
-                        html_type: 0,
                         fixed_params: `{
     "search": "{keyword}"
 }`,
@@ -599,6 +1471,12 @@
                             if (response.data.code == CODE_SUCCESS) {
                                 that.formEdit = response.data.data;
                                 that.formEdit.status = that.formEdit.status == 1 ? true : false;
+                                that.formEdit._top = that.isTop(response.data.data);
+                                that.formEdit.weight = that.baseWeight(response.data.data.weight);
+                                var ptArr = String(that.formEdit.pantype === null || that.formEdit.pantype === undefined || that.formEdit.pantype === '' ? '0' : that.formEdit.pantype).split(',').map(function (v) { return parseInt(v, 10); }).filter(function (v) { return !isNaN(v); });
+                                that.pantypeEdit = ptArr.length ? ptArr : [0];
+                                that.formEdit.pantype = that.pantypeEdit.join(',');
+                                that.loadDocMirrorEdit(that.formEdit.url);
                                 that.dialogFormEdit = true;
                             } else {
                                 that.$message.error(response.data.message);
@@ -609,6 +1487,78 @@
                         });
 
                 },
+                moveRank(index, dir, listKey) {
+                    var key = listKey || 'transferQueue';
+                    var q = this.panport[key];
+                    var t = index + dir;
+                    if (!q || t < 0 || t >= q.length) { return; }
+                    var tmp = q[index];
+                    this.$set(q, index, q[t]);
+                    this.$set(q, t, tmp);
+                },
+                rankPointerDown(index, e, listKey) {
+                    var t = e.target;
+                    if (t && t.closest && t.closest('.el-switch,.el-button,button,input')) { return; }
+                    if (e.type === 'touchstart' && e.touches && e.touches.length > 1) { return; }
+                    if (e.cancelable) { e.preventDefault(); }
+                    this.rankListKey = listKey || 'transferQueue';
+                    this.rankDragIndex = index;
+                    var that = this;
+                    this._rankMoveHandler = function (ev) { that.rankPointerMove(ev); };
+                    this._rankUpHandler = function () { that.rankPointerUp(); };
+                    document.addEventListener('mousemove', this._rankMoveHandler);
+                    document.addEventListener('mouseup', this._rankUpHandler);
+                    document.addEventListener('touchmove', this._rankMoveHandler, { passive: false });
+                    document.addEventListener('touchend', this._rankUpHandler);
+                    document.addEventListener('touchcancel', this._rankUpHandler);
+                },
+                rankPointerMove(ev) {
+                    if (this.rankDragIndex < 0) { return; }
+                    var cy = (ev.touches && ev.touches.length) ? ev.touches[0].clientY : ev.clientY;
+                    if (typeof cy !== 'number') { return; }
+                    var key = this.rankListKey || 'transferQueue';
+                    var cls = key === 'searchQueue' ? 'search-rank-row' : 'transfer-rank-row';
+                    var rows = document.querySelectorAll('.' + cls);
+                    var target = -1;
+                    for (var k = 0; k < rows.length; k++) {
+                        var r = rows[k].getBoundingClientRect();
+                        if (cy >= r.top && cy <= r.bottom) { target = k; break; }
+                    }
+                    if (target >= 0 && target !== this.rankDragIndex) {
+                        var q = (this.panport[key] || []).slice();
+                        if (target < q.length && this.rankDragIndex < q.length) {
+                            var item = q.splice(this.rankDragIndex, 1)[0];
+                            q.splice(target, 0, item);
+                            this.panport[key] = q;
+                            this.rankDragIndex = target;
+                        }
+                    }
+                    if (ev.cancelable) { ev.preventDefault(); }
+                },
+                rankPointerUp() {
+                    this.rankDragIndex = -1;
+                    this.rankListKey = '';
+                    if (this._rankMoveHandler) {
+                        document.removeEventListener('mousemove', this._rankMoveHandler);
+                        document.removeEventListener('touchmove', this._rankMoveHandler);
+                        this._rankMoveHandler = null;
+                    }
+                    if (this._rankUpHandler) {
+                        document.removeEventListener('mouseup', this._rankUpHandler);
+                        document.removeEventListener('touchend', this._rankUpHandler);
+                        document.removeEventListener('touchcancel', this._rankUpHandler);
+                        this._rankUpHandler = null;
+                    }
+                },
+                setQueueEnabled(listKey, itemKey, val) {
+                    if (listKey === 'searchQueue') {
+                        if (itemKey === 'panport') { this.panport.usePanport = !!val; }
+                        else { this.panport.useXinyue = !!val; }
+                    } else {
+                        if (itemKey === 'panport') { this.panport.transferPanport = !!val; }
+                        else { this.panport.transferXinyue = !!val; }
+                    }
+                },
                 loadPanport() {
                     var that = this;
                     axios.post('/admin/source/panportConfig', Object.assign({}, PostBase))
@@ -618,12 +1568,52 @@
                                 var c = d.conf || {};
                                 that.panport.usePanport = String(c.search_use_panport) !== '0';
                                 that.panport.useXinyue = String(c.search_use_xinyue) !== '0';
-                                that.panport.baseUrl = c.panport_base_url || '';
+                                that.panport.transferPanport = String(c.transfer_use_panport) !== '0';
+                                that.panport.transferXinyue = String(c.transfer_use_xinyue) !== '0';
+                                var __first = (c.transfer_order === 'panport') ? 'panport' : 'xinyue';
+                                that.panport.transferQueue = [
+                                    { key: 'xinyue', label: '心悦转存' },
+                                    { key: 'panport', label: '盘搜转存' }
+                                ].sort(function (a, b) {
+                                    return (a.key === __first ? 0 : 1) - (b.key === __first ? 0 : 1);
+                                });
+                                var __sfirst = (c.search_order === 'panport') ? 'panport' : 'xinyue';
+                                that.panport.searchQueue = [
+                                    { key: 'xinyue', label: '盘搜' },
+                                    { key: 'panport', label: '全网搜' }
+                                ].sort(function (a, b) {
+                                    return (a.key === __sfirst ? 0 : 1) - (b.key === __sfirst ? 0 : 1);
+                                });
                                 that.panport.transferKey = c.panport_transfer_key || '';
                                 that.panport.fallbackKey = c.panport_fallback_key || '';
                                 that.panport.webhook = c.notify_webhook || '';
                                 that.panport.mobileCookie = c.mobile_cookie || '';
-                                that.panport.lines = d.lines || [];
+                                that.panport.cacheMin = (c.res_cache_minutes === '' || c.res_cache_minutes == null) ? 10 : parseInt(c.res_cache_minutes, 10) || 0;
+                                that.panport.searchTypes = String(c.search_types == null ? '0,2' : c.search_types).split(',').filter(function (x) { return x !== ''; });
+                                that.panport.maxPerType = (c.search_max_per_type === '' || c.search_max_per_type == null) ? 50 : parseInt(c.search_max_per_type, 10) || 0;
+                                (function () {
+                                    var cf = parseInt(c.chk_batch_first, 10);
+                                    var cb = parseInt(c.chk_batch, 10);
+                                    that.panport.chkFirst = (isNaN(cf) || cf < 1) ? 10 : Math.min(40, cf);
+                                    that.panport.chkBatch = (isNaN(cb) || cb < 1) ? 20 : Math.min(40, cb);
+                                })();
+                                (function () {
+                                    var tp = String(c.tg_concurrency == null ? '' : c.tg_concurrency).split(',').map(function (x) { return parseInt(x, 10); }).filter(function (x) { return !isNaN(x) && x > 0; });
+                                    that.panport.tgC1 = (tp.length === 3) ? Math.min(48, tp[0]) : 12;
+                                    that.panport.tgC2 = (tp.length === 3) ? Math.min(48, tp[1]) : 24;
+                                    that.panport.tgC3 = (tp.length === 3) ? Math.min(48, tp[2]) : 48;
+                                })();
+                                that.panport.matchMode = (c.title_match_mode === 'strict') ? 'strict' : 'smart';
+                                that.panport.minLen = (c.search_min_len === '' || c.search_min_len == null) ? 2 : parseInt(c.search_min_len, 10) || 1;
+                                that.panport.rateLimit = (c.api_rate_limit === '' || c.api_rate_limit == null) ? 5 : parseInt(c.api_rate_limit, 10) || 0;
+                                that.panport.ipConc = (c.api_ip_concurrency === '' || c.api_ip_concurrency == null) ? 1 : parseInt(c.api_ip_concurrency, 10) || 1;
+                                that.panport.blockInput = String(c.block_input) !== '0';
+                                that.panport.purifyOutput = String(c.purify_output) !== '0';
+                                that.panport.sensitive = c.sensitive_words || '';
+                                that.panport.cleanEnabled = String(c.clean_enabled) !== '0';
+                                that.panport.cleanKeywords = c.clean_keywords || '';
+                                that.panport.cleanExts = c.clean_exts || '';
+                                that.panport.cleanMode = (String(c.clean_mode).toUpperCase() === 'OR') ? 'OR' : 'AND';
                             } else {
                                 that.$message.error(response.data.message);
                             }
@@ -635,13 +1625,16 @@
                 savePanport() {
                     var that = this;
                     axios.post('/admin/source/panportSave', Object.assign({}, PostBase, {
-                        panport_base_url: that.panport.baseUrl,
                         panport_transfer_key: that.panport.transferKey,
                         panport_fallback_key: that.panport.fallbackKey,
                         notify_webhook: that.panport.webhook,
                         mobile_cookie: that.panport.mobileCookie,
                         search_use_panport: that.panport.usePanport ? 1 : 0,
-                        search_use_xinyue: that.panport.useXinyue ? 1 : 0
+                        search_use_xinyue: that.panport.useXinyue ? 1 : 0,
+                        transfer_use_panport: that.panport.transferPanport ? 1 : 0,
+                        transfer_use_xinyue: that.panport.transferXinyue ? 1 : 0,
+                        search_order: (that.panport.searchQueue[0] || {}).key || 'xinyue',
+                        transfer_order: (that.panport.transferQueue[0] || {}).key || 'xinyue'
                     })).then(function (response) {
                         if (response.data.code == CODE_SUCCESS) {
                             that.$message({
@@ -657,33 +1650,127 @@
                         that.$message.error('服务器内部错误');
                     });
                 },
-                applyPanportUrl() {
+                testTgConc() {
                     var that = this;
-                    if (!that.panport.pickId) {
-                        that.$message.error('请先选择一条盘搜线路');
-                        return;
+                    if (that.panport.tgTestBusy) return;
+                    that.panport.tgTestBusy = true;
+                    that.panport.tgTestResult = '';
+                    var body = Object.assign({}, PostBase, {
+                        title: String(that.testKeyword || '').split(',')[0].trim() || '仙逆',
+                        c1: that.panport.tgC1,
+                        c2: that.panport.tgC2,
+                        c3: that.panport.tgC3
+                    });
+                    axios.post('/admin/source/tgTest', body, { timeout: 90000 })
+                        .then(function (res) {
+                            that.panport.tgTestBusy = false;
+                            var d = res.data || {};
+                            if (d.code != CODE_SUCCESS) {
+                                that.panport.tgTestResult = d.message || '测试失败';
+                                return;
+                            }
+                            var x = d.data || {};
+                            var f = x.first ? (x.first / 1000).toFixed(2) + 's' : '无';
+                            that.panport.tgTestResult = '首条 ' + f + ' · 全部 ' + ((x.total || 0) / 1000).toFixed(1) + 's · 线路 ' + (x.lines || 0) + ' 条 · 有结果 ' + (x.hits || 0) + ' 条';
+                        })
+                        .catch(function () {
+                            that.panport.tgTestBusy = false;
+                            that.panport.tgTestResult = '请求失败';
+                        });
+                },
+                testChkBatch() {
+                    var that = this;
+                    if (that.panport.chkTestBusy) return;
+                    that.panport.chkTestBusy = true;
+                    that.panport.chkTestResult = '';
+                    var kw = String(that.testKeyword || '').split(',')[0].trim() || '仙逆';
+                    var first = Math.max(1, Math.min(40, parseInt(that.panport.chkFirst, 10) || 10));
+                    var rest = Math.max(1, Math.min(40, parseInt(that.panport.chkBatch, 10) || 20));
+                    var urls = [], seen = {}, es = null, stopped = false, tmo = null;
+                    var run = function () {
+                        if (stopped) return;
+                        stopped = true;
+                        if (tmo) { clearTimeout(tmo); tmo = null; }
+                        try { if (es) { es.close(); es = null; } } catch (e) { }
+                        if (!urls.length) {
+                            that.panport.chkTestResult = '没取到样本链接（关键词：' + kw + '）';
+                            that.panport.chkTestBusy = false;
+                            return;
+                        }
+                        var idx = 0, firstMs = 0, t0 = Date.now();
+                        var send = function () {
+                            if (idx >= urls.length) {
+                                var total = (Date.now() - t0) / 1000;
+                                that.panport.chkTestResult = '首次 ' + (firstMs / 1000).toFixed(2) + 's · 全部 ' + total.toFixed(1) + 's · 样本 ' + urls.length + ' 条';
+                                that.panport.chkTestBusy = false;
+                                return;
+                            }
+                            var n = (idx === 0) ? first : rest;
+                            var chunk = urls.slice(idx, idx + n);
+                            idx += chunk.length;
+                            var st = Date.now();
+                            var body = { items: chunk.map(function (u, i) { return { k: 't' + i, url: u }; }) };
+                            axios.post('/api/other/link_check', body, { timeout: 90000 })
+                                .then(function () { if (!firstMs) { firstMs = Date.now() - st; } send(); })
+                                .catch(function () { if (!firstMs) { firstMs = Date.now() - st; } send(); });
+                        };
+                        send();
+                    };
+                    try {
+                        es = new EventSource('/api/other/web_search?title=' + encodeURIComponent(kw) + '&is_type=-1');
+                        es.onmessage = function (ev) {
+                            var d = String(ev.data || '');
+                            if (d.indexOf('[DONE]') >= 0) { run(); return; }
+                            var o = null;
+                            try { o = JSON.parse(d); } catch (e) { o = null; }
+                            if (!o || !o.url || String(o.url).indexOf('http') !== 0) return;
+                            if (seen[o.url]) return;
+                            seen[o.url] = 1;
+                            urls.push(o.url);
+                            if (urls.length >= 40) { run(); }
+                        };
+                        es.onerror = function () { run(); };
+                        tmo = setTimeout(run, 25000);
+                    } catch (e) {
+                        that.panport.chkTestResult = '测试发起失败';
+                        that.panport.chkTestBusy = false;
                     }
-                    if (!that.panport.baseUrl) {
-                        that.$message.error('请先填写盘搜服务地址');
-                        return;
-                    }
-                    axios.post('/admin/source/panportApply', Object.assign({}, PostBase, {
-                        id: that.panport.pickId,
-                        panport_base_url: that.panport.baseUrl
+                },
+                saveExtra() {
+                    var that = this;
+                    axios.post('/admin/source/panportSave', Object.assign({}, PostBase, {
+                        res_cache_minutes: that.panport.cacheMin,
+                        search_types: (that.panport.searchTypes || []).join(','),
+                        search_max_per_type: that.panport.maxPerType,
+                        chk_batch_first: that.panport.chkFirst,
+                        chk_batch: that.panport.chkBatch,
+                        tg_concurrency: [that.panport.tgC1, that.panport.tgC2, that.panport.tgC3].join(','),
+                        title_match_mode: that.panport.matchMode,
+                        search_min_len: that.panport.minLen,
+                        api_rate_limit: that.panport.rateLimit,
+                        api_ip_concurrency: that.panport.ipConc,
+                        block_input: that.panport.blockInput ? 1 : 0,
+                        purify_output: that.panport.purifyOutput ? 1 : 0,
+                        sensitive_words: that.panport.sensitive,
+                        clean_enabled: that.panport.cleanEnabled ? 1 : 0,
+                        clean_keywords: that.panport.cleanKeywords,
+                        clean_exts: that.panport.cleanExts,
+                        clean_mode: that.panport.cleanMode
                     })).then(function (response) {
                         if (response.data.code == CODE_SUCCESS) {
-                            that.$message({
-                                message: response.data.message,
-                                type: 'success'
-                            });
-                            that.getList();
+                            that.$message({ message: '配置已保存，立即生效', type: 'success' });
                             that.loadPanport();
                         } else {
                             that.$message.error(response.data.message);
                         }
-                    }).catch(function (error) {
+                    }).catch(function () {
                         that.$message.error('服务器内部错误');
                     });
+                },
+                toggleField(key) {
+                    // 兼容 Vue 2.6 + Element 2.15：用 :value + @change 手动回写布尔值
+                    var that = this;
+                    return function (val) { that.panport[key] = !!val; };
                 },
                 getList() {
                     var that = this;
@@ -703,6 +1790,257 @@
                         });
                 },
 
+                initRowDrag() {
+                    var that = this;
+                    var tableSel = '.apilist-main-table';
+                    // 直接写行内样式（不依赖 CSS 命中）：表格单元格背景会被 el-table 覆盖，
+                    // 行内样式优先级最高，保证一定能看见
+                    var paint = function (tr, kind) {
+                        if (!tr || !tr.children) return;
+                        var tds = tr.children;
+                        for (var k = 0; k < tds.length; k++) {
+                            var td = tds[k];
+                            // 整行只画一个外框：左右边只加在首格和末格，中间不出竖线
+                            var __firstTd = (k === 0);
+                            var __lastTd = (k === tds.length - 1);
+                            var __sideShadow = __firstTd ? 'inset 3px 0 0 #409eff' : (__lastTd ? 'inset -3px 0 0 #409eff' : 'none');
+                            if (kind === 'drag') {
+                                td.style.setProperty('background-color', '#ecf5ff', 'important');
+                                td.style.setProperty('box-shadow', __sideShadow, 'important');
+                                td.style.setProperty('border-top', '2px solid #409eff', 'important');
+                                td.style.setProperty('border-bottom', '2px solid #409eff', 'important');
+                            } else if (kind === 'drop') {
+                                td.style.setProperty('background-color', '#d9ecff', 'important');
+                                td.style.setProperty('box-shadow', __sideShadow, 'important');
+                                td.style.setProperty('border-top', '2px dashed #409eff', 'important');
+                                td.style.setProperty('border-bottom', '2px dashed #409eff', 'important');
+                            } else {
+                                td.style.removeProperty('background-color');
+                                td.style.removeProperty('box-shadow');
+                                td.style.removeProperty('border-top');
+                                td.style.removeProperty('border-bottom');
+                            }
+                        }
+                        if (kind === 'drag') { tr.classList.add('xy-row-dragging'); }
+                        else if (kind === 'drop') { tr.classList.add('xy-drop-target'); }
+                        else { tr.classList.remove('xy-row-dragging'); tr.classList.remove('xy-drop-target'); }
+                    };
+                    var dropEl = null;
+                    // 只回滚当前标记的那一行，避免拖动时遍历全表
+                    var clearDrop = function () {
+                        if (!dropEl) return;
+                        if (dropEl.classList.contains('xy-row-dragging')) { paint(dropEl, 'drag'); }
+                        else { paint(dropEl, null); }
+                        dropEl = null;
+                    };
+                    var curRows = function () {
+                        return Array.prototype.slice.call(document.querySelectorAll(tableSel + ' .el-table__body-wrapper tbody tr'));
+                    };
+                    var rows = curRows();
+                    if (!rows || !rows.length) return;
+                    Array.prototype.forEach.call(rows, function (tr, idx) {
+                        // 只有按住左侧六个点（⠿ .xy-drag-handle）才允许拖：整行默认不可拖
+                        tr.removeAttribute('draggable');
+                        tr.onmousedown = function (e) {
+                            var t = e.target;
+                            var onHandle = !!(t && t.closest && t.closest('.xy-drag-handle'));
+                            if (onHandle) { tr.setAttribute('draggable', 'true'); }
+                            else { tr.removeAttribute('draggable'); }
+                        };
+                        tr.ondragstart = function (e) {
+                            // 兜底：不是从六个点发起的拖拽一律拦掉，避免误拖整行
+                            if (tr.getAttribute('draggable') !== 'true') { e.preventDefault(); return; }
+                            that.dragFromIndex = idx;
+                            paint(tr, 'drag');
+                            try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); } catch (err) {}
+                            try { e.dataTransfer.setDragImage(tr, 16, 18); } catch (err) {}
+                        };
+                        tr.ondragover = function (e) {
+                            e.preventDefault();
+                            try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+                            if (dropEl !== tr) {
+                                clearDrop();
+                                paint(tr, 'drop');
+                                dropEl = tr;
+                            }
+                        };
+                        tr.ondragleave = function () {
+                            if (dropEl === tr) { paint(tr, null); dropEl = null; }
+                        };
+                        tr.ondrop = function (e) {
+                            e.preventDefault();
+                            clearDrop();
+                            paint(tr, null);
+                            that.moveRowByDrag(that.dragFromIndex, idx);
+                            that.dragFromIndex = -1;
+                        };
+                        tr.ondragend = function () {
+                            clearDrop();
+                            paint(tr, null);
+                            tr.removeAttribute('draggable');
+                            that.dragFromIndex = -1;
+                        };
+                    });
+                    // 移动端：只在按住六个点时进入拖拽
+                    if (window.__xyRowTouchBound) return;
+                    window.__xyRowTouchBound = true;
+                    var touchFrom = -1, touchTo = -1, touchActive = false, dragTr = null, dropTr = null;
+                    var pendFrom = -1, pendX = 0, pendY = 0, pendTimer = null;
+                    var resetAll = function () {
+                        if (dragTr) { paint(dragTr, null); dragTr = null; }
+                        if (dropTr) { paint(dropTr, null); dropTr = null; }
+                    };
+                    var activate = function (tr) {
+                        touchActive = true;
+                        touchFrom = curRows().indexOf(tr);
+                        touchTo = touchFrom;
+                        dragTr = tr;
+                        paint(tr, 'drag');
+                    };
+                    document.addEventListener('touchstart', function (ev) {
+                        var el = ev.target;
+                        if (!el || !el.closest) return;
+                        var tr = el.closest(tableSel + ' .el-table__body-wrapper tbody tr');
+                        if (!tr) return;
+                        // 移动端同样只在六个点上按住才拖，按行其他地方不触发
+                        if (!el.closest('.xy-drag-handle')) { return; }
+                        var p = ev.touches && ev.touches[0];
+                        pendFrom = curRows().indexOf(tr);
+                        if (pendFrom < 0) return;
+                        pendX = p ? p.clientX : 0;
+                        pendY = p ? p.clientY : 0;
+                        touchActive = false;
+                        activate(tr);
+                        if (ev.cancelable) { ev.preventDefault(); }
+                    }, { passive: false });
+                    document.addEventListener('touchmove', function (ev) {
+                        var p = ev.touches && ev.touches[0];
+                        if (!touchActive) {
+                            if (pendTimer && p) {
+                                if (Math.abs(p.clientY - pendY) > 10 || Math.abs(p.clientX - pendX) > 10) {
+                                    clearTimeout(pendTimer); pendTimer = null; pendFrom = -1;
+                                }
+                            }
+                            return;
+                        }
+                        if (ev.cancelable) { ev.preventDefault(); }
+                        if (!p) return;
+                        var el = document.elementFromPoint(p.clientX, p.clientY);
+                        var tr = el && el.closest ? el.closest(tableSel + ' .el-table__body-wrapper tbody tr') : null;
+                        if (!tr || tr === dropTr) return;
+                        var idx = curRows().indexOf(tr);
+                        if (idx < 0) return;
+                        touchTo = idx;
+                        if (dropTr && dropTr !== dragTr) { paint(dropTr, null); }
+                        dropTr = (tr === dragTr) ? null : tr;
+                        if (dropTr) { paint(dropTr, 'drop'); }
+                    }, { passive: false });
+                    var endTouch = function () {
+                        if (pendTimer) { clearTimeout(pendTimer); pendTimer = null; }
+                        if (!touchActive) { pendFrom = -1; return; }
+                        var f = touchFrom, toIdx = touchTo;
+                        touchFrom = -1; touchTo = -1; touchActive = false; pendFrom = -1;
+                        resetAll();
+                        if (f >= 0 && toIdx >= 0 && f !== toIdx) {
+                            try { that.moveRowByDrag(f, toIdx); } catch (e) { }
+                        }
+                    };
+                    document.addEventListener('touchend', endTouch, { passive: false });
+                    document.addEventListener('touchcancel', endTouch, { passive: false });
+                },
+                // 统一重新赋值：先置顶组（整体排在最前）往下赋，再接非置顶组；
+                // 显示用的排序数字是连续的一段（置顶从最大值开始，非置顶接着往下）
+                applyWeights(order) {
+                    var that = this;
+                    var items = [];
+                    var n = order.length;
+                    order.forEach(function (r, i) {
+                        // 步长为 1：按行数连续递减（6、5、4… / 122、121、120…），不再乘 10
+                        var base = (n - i);
+                        var w = that.isTop(r) ? base + 1000000 : base;
+                        r.weight = w;
+                        items.push({ id: r.id, weight: w });
+                    });
+                    return items;
+                },
+                moveRowByDrag(from, to) {
+                    var that = this;
+                    var list = this.filteredList.slice();
+                    if (list.length < 2) return;
+                    if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to) return;
+                    var moved = list[from];
+                    var movedTop = that.isTop(moved);
+                    var topRows = list.filter(function (r) { return that.isTop(r); });
+                    var norRows = list.filter(function (r) { return !that.isTop(r); });
+                    var group = movedTop ? topRows : norRows;
+                    if (group.length < 2) {
+                        that.$message.warning(movedTop ? '置顶组只有这一条，无法在组内调整' : '非置顶组只有这一条，无法在组内调整');
+                        return;
+                    }
+                    var target = list[to];
+                    var gFrom = group.indexOf(moved);
+                    var gTo;
+                    if (that.isTop(target) === movedTop) {
+                        gTo = group.indexOf(target);
+                    } else {
+                        // 拖到另一类的区域：置顶只能停在置顶组末尾，非置顶只能停在非置顶组开头
+                        gTo = movedTop ? group.length - 1 : 0;
+                    }
+                    if (gFrom < 0 || gTo < 0 || gFrom === gTo) return;
+                    group.splice(gFrom, 1);
+                    group.splice(gTo, 0, moved);
+                    var order = topRows.concat(norRows);
+                    var items = this.applyWeights(order);
+                    axios.post('/admin/api_list/batchUpdate', Object.assign({}, PostBase, { items: items }))
+                        .then(function (res) {
+                            if (res.data.code == CODE_SUCCESS) {
+                                that.$message.success('排序已更新');
+                                that.getList();
+                            } else {
+                                that.$message.error(res.data.message || '保存失败');
+                            }
+                        })
+                        .catch(function () { that.$message.error('保存失败，服务器内部错误'); });
+                },
+                sortByLatency() {
+                    var that = this;
+                    if (that.latencySorting) return;
+                    if (!(this.filteredList || []).length) { that.$message.warning('当前分类没有可排序的线路'); return; }
+                    // 全部线路参与；置顶和非置顶各自比，组内按「正常 → 无数据 → 异常」再按耗时从快到慢
+                    var HEALTH_RANK = { healthy: 0, nodata: 1, error: 2 };
+                    var rankOf = function (r) {
+                        var s = String((r || {}).health_status || '').toLowerCase();
+                        return (s in HEALTH_RANK) ? HEALTH_RANK[s] : 3;
+                    };
+                    var byHealthLatency = function (a, b) {
+                        var ra = rankOf(a), rb = rankOf(b);
+                        if (ra !== rb) { return ra - rb; }
+                        var la = (parseInt(a.latency_ms, 10) > 0 && a.checked_at) ? parseInt(a.latency_ms, 10) : 99999999;
+                        var lb = (parseInt(b.latency_ms, 10) > 0 && b.checked_at) ? parseInt(b.latency_ms, 10) : 99999999;
+                        if (la !== lb) { return la - lb; }
+                        return (a.id || 0) - (b.id || 0);
+                    };
+                    var list = this.filteredList.slice();
+                    var topRows = list.filter(function (r) { return that.isTop(r); }).sort(byHealthLatency);
+                    var norRows = list.filter(function (r) { return !that.isTop(r); }).sort(byHealthLatency);
+                    var order = topRows.concat(norRows);
+                    var items = this.applyWeights(order);
+                    that.latencySorting = true;
+                    axios.post('/admin/api_list/batchUpdate', Object.assign({}, PostBase, { items: items }))
+                        .then(function (res) {
+                            that.latencySorting = false;
+                            if (res.data.code == CODE_SUCCESS) {
+                                that.$message.success('已按「正常→无数据→异常」再按耗时重排，排序值已从置顶开始重新赋值');
+                                that.getList();
+                            } else {
+                                that.$message.error(res.data.message || '保存失败');
+                            }
+                        })
+                        .catch(function () {
+                            that.latencySorting = false;
+                            that.$message.error('保存失败，服务器内部错误');
+                        });
+                },
                 clickStatus(row) {
                     var that = this;
                     let url = row.status ? '/admin/api_list/disable' : '/admin/api_list/enable'
@@ -723,6 +2061,569 @@
                         .catch(function (error) {
                             that.$message.error('服务器内部错误');
                         });
+                },
+
+                tabMatch(r, type) {
+                    var t = r.type || 'api';
+                    if (type === 'html') { return t === 'ps'; }
+                    return t === type;
+                },
+                tabCount(type) {
+                    var that = this, n = 0;
+                    (that.dataList || []).forEach(function (r) { if (that.tabMatch(r, type)) n++; });
+                    return n;
+                },
+                tabEnabled(type) {
+                    var that = this, n = 0;
+                    (that.dataList || []).forEach(function (r) { if (that.tabMatch(r, type) && String(r.status) === '1') n++; });
+                    return n;
+                },
+                tabHealthy(type) {
+                    var that = this, n = 0;
+                    (that.dataList || []).forEach(function (r) { if (that.tabMatch(r, type) && String(r.health_status) === 'healthy') n++; });
+                    return n;
+                },
+                tabError(type) {
+                    var that = this, n = 0;
+                    (that.dataList || []).forEach(function (r) { if (that.tabMatch(r, type) && String(r.health_status) === 'error') n++; });
+                    return n;
+                },
+                batchStatus(on) {
+                    var that = this;
+                    var rows = that.filteredList.filter(function (r) { return (String(r.status) === '1') !== (on === 1); });
+                    if (!rows.length) { that.$message.info('当前分类没有需要' + (on ? '启用' : '停用') + '的线路'); return; }
+                    that.$confirm('确定把当前分类下 ' + rows.length + ' 条线路' + (on ? '全部启用' : '全部停用') + '？', '提示', { type: 'warning' }).then(function () {
+                        Promise.all(rows.map(function (r) {
+                            return axios.post(on ? '/admin/api_list/enable' : '/admin/api_list/disable', Object.assign({}, PostBase, { id: r.id }));
+                        })).then(function () {
+                            that.$message.success('操作完成');
+                            that.getList();
+                        }).catch(function () {
+                            that.$message.error('服务器内部错误');
+                            that.getList();
+                        });
+                    }).catch(function () { });
+                },
+                batchDeleteSched() {
+                    var that = this;
+                    var rows = (that.schedSelected || []).slice();
+                    if (!rows.length) { that.$message.warning('请先勾选要删除的线路'); return; }
+                    var names = rows.slice(0, 3).map(function (r) { return r.name; }).join('、');
+                    var tip = rows.length > 3 ? ('（' + names + ' 等 ' + rows.length + ' 条）') : ('（' + names + '）');
+                    that.$confirm('确定删除已勾选的 ' + rows.length + ' 条线路' + tip + '？删除后不可恢复。', '批量删除', {
+                        confirmButtonText: '删除',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(function () {
+                        var ids = rows.map(function (r) { return r.id; });
+                        axios.post('/admin/api_list/batchDelete', Object.assign({}, PostBase, { ids: ids }))
+                            .then(function (response) {
+                                if (response.data.code == CODE_SUCCESS) {
+                                    that.$message({ message: response.data.message, type: 'success' });
+                                    // 从弹窗列表里就地移除，保持对话框打开
+                                    that.schedRows = (that.schedRows || []).filter(function (r) { return ids.indexOf(r.id) < 0; });
+                                    that.schedSelected = [];
+                                    that.getList();
+                                } else {
+                                    that.$message.error(response.data.message || '删除失败');
+                                }
+                            })
+                            .catch(function () { that.$message.error('服务器内部错误'); });
+                    }).catch(function () { });
+                },
+                openSchedule() {
+                    var that = this;
+                    that.schedRows = (that.filteredList || []).map(function (r) {
+                        var pts = String(r.pantype === null || r.pantype === undefined || r.pantype === '' ? '0' : r.pantype).split(',').map(function (v) { return parseInt(v, 10); }).filter(function (v) { return !isNaN(v); });
+                        return {
+                            id: r.id,
+                            name: r.name,
+                            _en: String(r.status) === '1',
+                            count: parseInt(r.count, 10) || 0,
+                            _top: (parseInt(r.weight, 10) || 0) >= 1000000,
+                            weight: that.baseWeight(r.weight),
+                            pts: pts.length ? pts : [0]
+                        };
+                    });
+                    that.schedSelected = [];
+                    that.dialogSchedule = true;
+                    axios.post('/admin/api_list/scheduleGet', Object.assign({}, PostBase))
+                    .then(function (res) {
+                        var d = (res.data && res.data.code == CODE_SUCCESS) ? (res.data.data || {}) : {};
+                                that.schedule.master_on = String(d.search_master_on) !== '0';
+                        that.schedule.api_proxy = d.api_proxy || '';
+                        that.schedule.api_timeout = parseInt(d.api_timeout, 10) || 12;
+                        that.schedule.api_threads = parseInt(d.api_threads, 10) || 8;
+                        that.schedule.plugin_proxy = d.plugin_proxy || '';
+                        that.schedule.plugin_timeout = parseInt(d.plugin_timeout, 10) || 10;
+                        that.schedule.plugin_threads = parseInt(d.plugin_threads, 10) || 6;
+                        that.schedule.tg_enable = String(d.tg_enable === undefined ? 1 : d.tg_enable) === '1';
+                        that.schedule.tg_proxy = d.tg_proxy || '';
+                        that.schedule.tg_timeout = parseInt(d.tg_timeout, 10) || 10;
+                        that.schedule.tg_threads = parseInt(d.tg_threads, 10) || 4;
+                    })
+                    .catch(function () { });
+                },
+                toggleSchedAll() {
+                    if (this.$refs.schedTable) { this.$refs.schedTable.toggleAllSelection(); }
+                },
+                onSchedSelect(list) {
+                    this.schedSelected = list || [];
+                },
+                saveSchedule() {
+                    var that = this;
+                    that.scheduleSaving = true;
+                    var sd = that.schedule;
+                    axios.post('/admin/api_list/scheduleSave', Object.assign({}, PostBase, {
+                        api_proxy: sd.api_proxy || '',
+                        api_timeout: sd.api_timeout,
+                        api_threads: sd.api_threads,
+                        plugin_proxy: sd.plugin_proxy || '',
+                        plugin_timeout: sd.plugin_timeout,
+                        plugin_threads: sd.plugin_threads,
+                        tg_enable: sd.tg_enable ? 1 : 0,
+                        tg_proxy: sd.tg_proxy || '',
+                        tg_timeout: sd.tg_timeout,
+                        tg_threads: sd.tg_threads,
+                        search_master_on: sd.master_on ? 1 : 0
+                    }))
+                    .then(function (res) {
+                        that.scheduleSaving = false;
+                        if (res.data.code == CODE_SUCCESS) { that.$message.success(res.data.message); }
+                        else { that.$message.error(res.data.message); }
+                    })
+                    .catch(function () {
+                        that.scheduleSaving = false;
+                        that.$message.error('服务器内部错误');
+                    });
+                },
+                applySchedPantype() {
+                    var that = this;
+                    if (!that.schedSelected || !that.schedSelected.length) { that.$message.error('请先勾选要修改网盘类型的线路'); return; }
+                    if (!that.schedBatchPts || !that.schedBatchPts.length) { that.$message.error('请至少选择一种网盘类型'); return; }
+                    that.schedSelected.forEach(function (r) {
+                        that.$set(r, 'pts', that.schedBatchPts.slice());
+                    });
+                    that.$message.success('已应用网盘类型到 ' + that.schedSelected.length + ' 条线路，点「保存勾选的线路」生效');
+                },
+                saveSchedRows() {
+                    var that = this;
+                    if (!that.schedSelected.length) { that.$message.error('请先勾选要保存的线路'); return; }
+                    var items = that.schedSelected.map(function (r) {
+                        return { id: r.id, status: r._en ? 1 : 0, count: r.count, weight: (parseInt(r.weight, 10) || 0) + (r._top ? 1000000 : 0), pantype: (r.pts && r.pts.length ? r.pts.join(',') : '0') };
+                    });
+                    that.scheduleSaving = true;
+                    axios.post('/admin/api_list/batchUpdate', Object.assign({}, PostBase, { items: items }))
+                    .then(function (res) {
+                        that.scheduleSaving = false;
+                        if (res.data.code == CODE_SUCCESS) {
+                            that.$message.success(res.data.message);
+                            that.dialogSchedule = false;
+                            that.getList();
+                        } else {
+                            that.$message.error(res.data.message);
+                        }
+                    })
+                    .catch(function () {
+                        that.scheduleSaving = false;
+                        that.$message.error('服务器内部错误');
+                    });
+                },
+                countBy(field, val) {
+                    var n = 0;
+                    (this.filteredList || []).forEach(function (r) {
+                        if (String(r[field]) === String(val)) n++;
+                    });
+                    return n;
+                },
+                openFrontTest(type) {
+                    window.open('/api/other/web_search?title=仙逆&is_show=1&is_type=' + type, '_blank');
+                },
+                panTypeNames(row) {
+                    return this.panTypes(row).map(function (p) { return p.n; }).join('、');
+                },
+                panTypes(row) {
+                    var map = { 0: ['夸克网盘', '夸克'], 2: ['百度网盘', '百度'], 3: ['UC网盘', 'UC'], 4: ['迅雷云盘', '迅雷'] };
+                    var out = [];
+                    String(row.pantype === null || row.pantype === undefined || row.pantype === '' ? '0' : row.pantype).split(',').forEach(function (v) {
+                        var t = parseInt(v, 10);
+                        if (map[t]) { out.push({ t: t, n: map[t][0], s: map[t][1] }); }
+                    });
+                    if (!out.length) { out.push({ t: 0, n: '夸克网盘', s: '夸克' }); }
+                    return out;
+                },
+                healthClass(row) {
+                    var s = row ? row.health_status : '';
+                    if (s === 'healthy') { return 'ok'; }
+                    if (s === 'error') { return 'err'; }
+                    return 'unk';
+                },
+                panTagType(t) {
+                    if (t == 2) { return 'warning'; }
+                    if (t == 3) { return 'info'; }
+                    if (t == 4) { return 'danger'; }
+                    return '';
+                },
+                toggleAllPantype(which) {
+                    var all = [0, 2, 3, 4];
+                    if (which === 'add') {
+                        this.pantypeAdd = (this.pantypeAdd || []).length === 4 ? [] : all;
+                    } else {
+                        this.pantypeEdit = (this.pantypeEdit || []).length === 4 ? [] : all;
+                    }
+                },
+                healthText(row) {
+                    if (row.health_status == 'healthy') return '正常';
+                    if (row.health_status == 'nodata') return '无数据';
+                    if (row.health_status == 'error') return '异常';
+                    return '未检测';
+                },
+                healthType(row) {
+                    if (row.health_status == 'healthy') return 'success';
+                    if (row.health_status == 'nodata') return 'warning';
+                    if (row.health_status == 'error') return 'danger';
+                    return 'info';
+                },
+                fmtTime(ts) {
+                    if (!ts) return '—';
+                    var d = new Date(ts * 1000);
+                    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+                    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+                },
+                getTestKeyword() {
+                    var that = this;
+                    axios.post('/admin/api_list/getKw', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            if (res.data && res.data.code == CODE_SUCCESS && res.data.data && res.data.data.keyword) {
+                                that.testKeyword = res.data.data.keyword;
+                                that._kwSaved = res.data.data.keyword;
+                            }
+                        }).catch(function () {});
+                },
+                saveTestKeyword(silent) {
+                    var that = this;
+                    var quiet = (silent === 1 || silent === true);
+                    var kw = String(that.testKeyword || '').trim();
+                    if (!kw) { if (!quiet) { that.$message.warning('关键词不能为空'); } return; }
+                    if (quiet && kw === that._kwSaved) { return; }
+                    that.kwSaving = true;
+                    axios.post('/admin/api_list/saveKw', Object.assign({}, PostBase, { keyword: kw }))
+                        .then(function (res) {
+                            that.kwSaving = false;
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                that.testKeyword = kw;
+                                that._kwSaved = kw;
+                                if (!quiet) { that.$message.success(res.data.message || '已保存'); }
+                            } else if (!quiet) {
+                                that.$message.error((res.data && res.data.message) || '保存失败');
+                            }
+                        })
+                        .catch(function () {
+                            that.kwSaving = false;
+                            if (!quiet) { that.$message.error('保存失败'); }
+                        });
+                },
+                isDocUrl(u) {
+                    u = String(u || '').trim();
+                    return u === 'doc' || u.indexOf('doc|') === 0;
+                },
+                docMirrorKeyOf(u) {
+                    var m = String(u || '').trim().match(/^doc\|mirror:([A-Za-z0-9_-]{1,40})$/);
+                    return m ? m[1] : '';
+                },
+                loadDocMirrorEdit(url) {
+                    var k = this.docMirrorKeyOf(url) || '';
+                    this.docMirrorKeyEdit = k;
+                    this.docMirrorInfoEdit = '';
+                    this.docMirrorSizeEdit = '';
+                    this.docMirrorPreviewEdit = [];
+                    this.docMirrorTextEdit = '';
+                    this.docMirrorProgress = 0;
+                    this.docMirrorStage = '';
+                    if (k) { this.loadDocMirrorPreview(k, 'edit'); }
+                    else if (this.isDocUrl(url)) { this.docMirrorKeyEdit = k; }
+                },
+                healthTip(row) {
+                    var msg = (row && row.health_msg) || '';
+                    var s = (row && row._sample) || [];
+                    if (!s.length) { return msg; }
+                    var lines = [msg, '', '实际取到示例（前 ' + s.length + ' 条）：'];
+                    s.forEach(function (it, i) {
+                        lines.push((i + 1) + '. ' + (it.title || '(无标题)'));
+                        lines.push('   ' + (it.url || ''));
+                    });
+                    return lines.join('\n');
+                },
+                cleanupDocMirrorOrphans() {
+                    axios.post('/admin/api_list/docMirrorCleanup', Object.assign({}, PostBase)).catch(function () { });
+                },
+                xySizeText(n) {
+                    n = Number(n);
+                    if (!isFinite(n) || n <= 0) { return '0 B'; }
+                    if (n < 1024) { return n + ' B'; }
+                    if (n < 1024 * 1024) { return (n / 1024).toFixed(1) + ' KB'; }
+                    return (n / 1024 / 1024).toFixed(2) + ' MB';
+                },
+                setDocMirrorState(mode, d) {
+                    var key = d.key || '';
+                    var url = key ? ('doc|mirror:' + key) : '';
+                    var srcTxt = d.name ? ('「' + d.name + '」') : '';
+                    var sizeTxt = (d.size != null && d.size !== '') ? this.xySizeText(d.size) : '';
+                    var info = '已保存' + srcTxt + '：共 ' + (d.chars || 0) + ' 字' + (sizeTxt ? (' · 文件 ' + key + '.txt（' + sizeTxt + '）') : '');
+                    var preview = d.preview || [];
+                    if (mode === 'edit') {
+                        this.docMirrorKeyEdit = key;
+                        if (url) { this.formEdit.url = url; }
+                        this.docMirrorInfoEdit = info;
+                        this.docMirrorSizeEdit = sizeTxt;
+                        this.docMirrorPreviewEdit = preview;
+                        this.docMirrorTextEdit = '';
+                    } else {
+                        this.docMirrorKeyAdd = key;
+                        if (url) { this.formAdd.url = url; }
+                        this.docMirrorInfoAdd = info;
+                        this.docMirrorSizeAdd = sizeTxt;
+                        this.docMirrorPreviewAdd = preview;
+                        this.docMirrorTextAdd = '';
+                    }
+                },
+                loadDocMirrorPreview(key, mode) {
+                    var that = this;
+                    if (!key) {
+                        if (mode === 'edit') { that.docMirrorPreviewEdit = []; } else { that.docMirrorPreviewAdd = []; }
+                        return;
+                    }
+                    axios.post('/admin/api_list/docMirrorPreview', Object.assign({}, PostBase, { key: key }))
+                        .then(function (res) {
+                            var d = (res.data && res.data.code == CODE_SUCCESS) ? (res.data.data || {}) : {};
+                            var rows = d.preview || [];
+                            var szT = (d.size != null) ? that.xySizeText(d.size) : '';
+                            if (mode === 'edit') {
+                                that.docMirrorPreviewEdit = rows;
+                                that.docMirrorSizeEdit = szT;
+                                if (szT) { that.docMirrorInfoEdit = '当前镜像：' + key + '.txt（' + szT + '，共 ' + (d.chars || 0) + ' 字）'; }
+                            } else {
+                                that.docMirrorPreviewAdd = rows;
+                                that.docMirrorSizeAdd = szT;
+                            }
+                        }).catch(function () { });
+                },
+                uploadDocMirrorFile(ev, mode) {
+                    var that = this;
+                    var input = ev && ev.target;
+                    var f = input && input.files && input.files[0];
+                    if (!f) { return; }
+                    var maxMb = 20;
+                    if (f.size > maxMb * 1024 * 1024) {
+                        that.$message.error('文件超过 ' + maxMb + 'MB，请只保留需要的部分再上传');
+                        if (input) { input.value = ''; }
+                        return;
+                    }
+                    var key = mode === 'edit' ? (that.docMirrorKeyEdit || '') : (that.docMirrorKeyAdd || '');
+                    var fd = new FormData();
+                    Object.keys(PostBase).forEach(function (k) { fd.append(k, PostBase[k]); });
+                    fd.append('key', key);
+                    fd.append('file', f);
+                    that.docMirrorUploading = true;
+                    that.docMirrorStage = 'upload';
+                    that.docMirrorProgress = 0;
+                    axios.post('/admin/api_list/docMirrorUpload', fd, {
+                        timeout: 600000,
+                        onUploadProgress: function (pe) {
+                            if (pe && pe.total) {
+                                var __p = Math.round(pe.loaded / pe.total * 100);
+                                if (__p > 100) { __p = 100; }
+                                that.docMirrorProgress = __p;
+                                if (__p >= 100) { that.docMirrorStage = 'read'; } // 上传完成，进入服务器读取解析阶段
+                            }
+                        }
+                    })
+                        .then(function (response) {
+                            that.docMirrorUploading = false;
+                            that.docMirrorStage = 'done';
+                            if (input) { input.value = ''; }
+                            if (response.data && response.data.code == CODE_SUCCESS) {
+                                var d = response.data.data || {};
+                                that.setDocMirrorState(mode, { key: d.key, name: d.name, chars: d.chars, size: d.size, truncated: d.truncated, preview: d.preview || [] });
+                                that.$message.success('文档镜像已上传并保存');
+                            } else {
+                                that.$message.error((response.data && response.data.message) || '上传失败');
+                            }
+                        })
+                        .catch(function () {
+                            that.docMirrorUploading = false;
+                            that.docMirrorStage = 'error';
+                            if (input) { input.value = ''; }
+                            that.$message.error('上传失败（网络或服务器错误，文件可能太大）');
+                        });
+                },
+                appendDocMirror(mode) {
+                    var that = this;
+                    var text = String((mode === 'edit' ? that.docMirrorTextEdit : that.docMirrorTextAdd) || '').trim();
+                    if (!text) { that.$message.warning('请先输入要新增的内容'); return; }
+                    var key = mode === 'edit' ? (that.docMirrorKeyEdit || '') : (that.docMirrorKeyAdd || '');
+                    that.docMirrorAppending = true;
+                    that.docMirrorStage = 'read';
+                    axios.post('/admin/api_list/docMirrorAppend', Object.assign({}, PostBase, { key: key, text: text }), { timeout: 60000 })
+                        .then(function (res) {
+                            that.docMirrorAppending = false;
+                            that.docMirrorStage = 'done';
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                var d = res.data.data || {};
+                                that.setDocMirrorState(mode, d);
+                                that.$message.success(res.data.message || '已新增到文档');
+                            } else {
+                                that.$message.error((res.data && res.data.message) || '新增失败');
+                            }
+                        })
+                        .catch(function () {
+                            that.docMirrorAppending = false;
+                            that.docMirrorStage = 'error';
+                            that.$message.error('新增失败（网络或服务器错误）');
+                        });
+                },
+                loadPlugins() {
+                    var that = this;
+                    axios.post('/admin/api_list/plugins', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                that.pluginOptions = res.data.data || [];
+                            }
+                        }).catch(function () { });
+                },
+                defaultLineName(type, url) {
+                    var u = String(url || '').trim();
+                    if (!u) { return ''; }
+                    if (type === 'ps') {
+                        var key = u.split('|')[0].toLowerCase();
+                        var hit = (this.pluginOptions || []).filter(function (p) { return String(p.key).toLowerCase() === key; })[0];
+                        return hit ? hit.title : key;
+                    }
+                    if (type === 'tg') {
+                        return u.replace(/^https?:\/\/t\.me\/(s\/)?/i, '').replace(/^@/, '');
+                    }
+                    var m = u.match(/^https?:\/\/([^\/?#]+)/i);
+                    return m ? m[1] : u;
+                },
+                pickPlugin(key) {
+                    var hit = (this.pluginOptions || []).filter(function (p) { return p.key === key; })[0];
+                    if (hit && !String(this.formAdd.name || '').trim()) {
+                        this.formAdd.name = '插件 · ' + hit.title;
+                    }
+                },
+                doImportPlugins() {
+                    var that = this;
+                    that.psImporting = true;
+                    axios.post('/admin/api_list/pluginImport', Object.assign({}, PostBase, { keys: that.psImportKeys || '', status: 0 }))
+                        .then(function (res) {
+                            that.psImporting = false;
+                            if (res.data && res.data.code == CODE_SUCCESS) {
+                                that.$message.success(res.data.message || '导入完成');
+                                that.psImportVisible = false;
+                                that.getList();
+                                that.loadPlugins();
+                            } else {
+                                that.$message.error((res.data && res.data.message) || '导入失败');
+                            }
+                        }).catch(function () {
+                            that.psImporting = false;
+                            that.$message.error('服务器内部错误');
+                        });
+                },
+                testLine(row) {
+                    var that = this;
+                    if (row._testing) return;
+                    that.$set(row, '_testing', true);
+                    axios.post('/admin/api_list/test', Object.assign({}, PostBase, { id: row.id, keyword: that.testKeyword }), { timeout: 60000 })
+                        .then(function (response) {
+                            that.$set(row, '_testing', false);
+                            if (response.data.code == CODE_SUCCESS) {
+                                var d = response.data.data || {};
+                                that.$set(row, 'health_status', d.state === 'ok' ? 'healthy' : (d.state === 'nodata' ? 'nodata' : 'error'));
+                                that.$set(row, 'latency_ms', d.latency_ms || 0);
+                                that.$set(row, 'checked_at', Math.floor(Date.now() / 1000));
+                                that.$set(row, 'health_msg', d.message || '');
+                                that.$set(row, '_sample', d.sample || []);
+                                if (d.ok) { that.$message.success(d.message); } else { that.$message.warning(d.message); }
+                            } else {
+                                that.$message.error(response.data.message);
+                            }
+                        })
+                        .catch(function () {
+                            that.$set(row, '_testing', false);
+                            that.$message.error('请求超时或服务器内部错误');
+                        });
+                },
+                testRowQuiet(row) {
+                    var that = this;
+                    return new Promise(function (resolve) {
+                        that.$set(row, '_testing', true);
+                        axios.post('/admin/api_list/test', Object.assign({}, PostBase, { id: row.id, keyword: that.testKeyword }), { timeout: 90000 })
+                            .then(function (response) {
+                                that.$set(row, '_testing', false);
+                                if (response.data && response.data.code == CODE_SUCCESS) {
+                                    var d = response.data.data || {};
+                                    var st = d.state === 'ok' ? 'healthy' : (d.state === 'nodata' ? 'nodata' : 'error');
+                                    that.$set(row, 'health_status', st);
+                                    that.$set(row, 'latency_ms', d.latency_ms || 0);
+                                    that.$set(row, 'checked_at', Math.floor(Date.now() / 1000));
+                                    that.$set(row, 'health_msg', d.message || '');
+                                    that.$set(row, '_sample', d.sample || []);
+                                    resolve(st);
+                                } else {
+                                    resolve('error');
+                                }
+                            })
+                            .catch(function () { that.$set(row, '_testing', false); resolve('error'); });
+                    });
+                },
+                testAllLines() {
+                    var that = this;
+                    if (that.testingAll) {
+                        that.testingAll = false;
+                        that.$message.info('已停止检测');
+                        return;
+                    }
+                    var list = (that.dataList || []).filter(function (r) { return that.tabMatch(r, that.activeTab); });
+                    list = list.slice().sort(function (a, b) {
+                        var ta = that.isTop(a) ? 1 : 0, tb = that.isTop(b) ? 1 : 0;
+                        return tb - ta;
+                    });
+                    if (!list.length) { that.$message.warning('当前分类没有线路'); return; }
+                    that.testingAll = true;
+                    that.testProgress = { done: 0, total: list.length, ok: 0, nodata: 0, error: 0 };
+                    var idx = 0;
+                    var step = function () {
+                        if (!that.testingAll || idx >= list.length) {
+                            var p = that.testProgress;
+                            that.testingAll = false;
+                            that.$message.success('检测结束：' + p.done + '/' + p.total + '（正常 ' + p.ok + ' · 无数据 ' + p.nodata + ' · 异常 ' + p.error + '）');
+                            return;
+                        }
+                        var row = list[idx++];
+                        that.testRowQuiet(row).then(function (st) {
+                            var p = that.testProgress;
+                            p.done++;
+                            if (st === 'healthy') { p.ok++; }
+                            else if (st === 'nodata') { p.nodata++; }
+                            else if (st === 'error') { p.error++; }
+                            step();
+                        });
+                    };
+                    step();
+                },
+                copyLine(row) {
+                    var that = this;
+                    axios.post('/admin/api_list/copy', Object.assign({}, PostBase, { id: row.id }))
+                        .then(function (response) {
+                            if (response.data.code == CODE_SUCCESS) {
+                                that.$message.success(response.data.message);
+                                that.getList();
+                            } else {
+                                that.$message.error(response.data.message);
+                            }
+                        })
+                        .catch(function () { that.$message.error('服务器内部错误'); });
                 },
 
             }

@@ -416,7 +416,7 @@ class XunleiPan extends BasePan
     public function getRestore($pwd_id, $infoData)
     {
         $parent_id = Config('qfshop.xunlei_file'); //默认存储路径
-        if ($this->expired_type == 2) {
+        if ($this->expired_type != 1) {
             $parent_id = Config('qfshop.xunlei_file_time'); //临时资源路径
         }
 
@@ -479,7 +479,9 @@ class XunleiPan extends BasePan
     {
         // $result[] = '';
         $expiration_days = '-1';
-        if ($this->expired_type == 2) {
+        if (!empty($this->expire_days)) {
+            $expiration_days = (string)max(1, min(365, (int)$this->expire_days));
+        } elseif ($this->expired_type != 1) {
             $expiration_days = '2';
         }
         $urlData = [
@@ -573,35 +575,17 @@ class XunleiPan extends BasePan
         array $query = [],
         array $headers = []
     ): array {
-        // 拼接 GET 参数
-        if (!empty($query)) {
-            $url .= '?' . http_build_query($query);
+        // 走全局 curlHelper：域名 api-pan.xunlei.com 会自动命中 Worker 中转（qf_conf.api_proxy 为 http(s):// 时）
+        $method = strtoupper($method);
+        $postData = null;
+        if ($method === 'POST' || $method === 'PATCH') {
+            $postData = json_encode($data);
         }
-
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
-        curl_setopt($ch, CURLOPT_ENCODING, "gzip, deflate"); // 明确只使用gzip和deflate编码
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // 不验证证书
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); // 不验证域名
-
-        if (strtoupper($method) === 'POST') {
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-        } elseif (strtoupper($method) === 'PATCH') {
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'PATCH');
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        $res = curlHelper($url, $method, $postData, $headers, $query, '', 20, true);
+        if (!empty($res['error'])) {
+            return ['code' => 1, 'msg' => '请求失败: ' . $res['error']];
         }
-
-
-        $body = curl_exec($ch);
-        $errno = curl_errno($ch);
-        $error = curl_error($ch);
-        curl_close($ch);
-
-        if ($errno) return ['code' => 1, 'msg' => "请求失败: $error"];
-
+        $body = isset($res['body']) ? (string)$res['body'] : '';
         $json = json_decode($body, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             return ['code' => 1, 'msg' => '返回 JSON 解析失败', 'raw' => $body];

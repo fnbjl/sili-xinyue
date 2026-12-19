@@ -57,55 +57,81 @@
     </div>
 </el-dialog>
 
-<el-dialog title="" v-model="dialogUrl" class="dialogUrlBox" :close-on-click-modal="false">
+<style>
+    .xySuccessDialog .el-dialog__header { padding-bottom: 0; }
+    .xySuccessDialog .el-dialog__body { padding: 8px 2px 4px; }
+    .xy-ok-title { font-size: 19px; margin: 0 0 6px; color: #18a058; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .xy-ok-hint { font-size: 11px; font-weight: 500; color: #18a058; white-space: nowrap; margin-left: auto; }
+    .xy-ok-sub { color: #888; font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+    .xy-linkbox { background: #f6f7f9; border: 1px solid #e6e8ec; border-radius: 12px; padding: 14px 14px 10px; margin: 12px 0; }
+    .xy-linkbox + .xy-linkbox { margin-top: 8px; }
+    .xy-lab { font-size: 12px; color: #909399; margin-bottom: 6px; }
+    .xy-u { font-size: 14px; color: #2b5cff; line-height: 1.55; word-break: break-all; user-select: all; }
+    .xy-c { font-size: 14px; color: #e60000; margin-top: 8px; font-weight: 700; }
+    .xy-acts { display: flex; gap: 10px; margin-top: 12px; }
+    .xy-btn { flex: 1; display: block; text-align: center; padding: 11px 8px; border-radius: 10px; border: 1px solid #2b5cff; background: #2b5cff; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; line-height: 1.3; }
+    .xy-btn.ghost { background: #fff; color: #2b5cff; }
+    .xy-btn.close { background: #f2f3f5; border-color: #f2f3f5; color: #606266; }
+    .xy-err { padding: 16px 0 4px; color: #f56c6c; font-size: 14px; }
+    .xy-load { padding: 22px 4px 34px; }
+    .xy-load-title { font-size: 19px; margin: 0 0 8px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--theme-theme, #1f2329); }
+    .xy-load-sub { color: #888; font-size: 13px; line-height: 1.5; word-break: break-all; }
+    .xy-load-line { margin-top: 34px; text-align: center; color: #888; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .xy-spin { width: 16px; height: 16px; flex: none; border: 2px solid #e8a547; border-top-color: transparent; border-radius: 50%; display: inline-block; animation: xySpin .8s linear infinite; }
+    @keyframes xySpin { to { transform: rotate(360deg); } }
+    .xy-res-title { font-size: 15px; font-weight: 700; color: var(--theme-theme, #1f2329); margin: 0 0 10px; line-height: 1.45; word-break: break-all; }
+    .xy-qrbox { margin: 16px auto 4px; text-align: center; }
+    .xy-qr-tip { font-size: 13px; color: #606266; margin-bottom: 10px; }
+    .xy-qr-tip span { color: #2b5cff; font-weight: 600; }
+    .xy-qrbox .qrcode img, .xy-qrbox .qrcode canvas { width: 120px; height: 120px; }
+    .xy-u-link { color: #2b5cff; text-decoration: none; }
+    .xy-u-link:hover { text-decoration: underline; }
+</style>
+<el-dialog title="" v-model="dialogUrl" class="dialogUrlBox xySuccessDialog" :close-on-click-modal="true" width="460px">
     <div v-loading="dialogLoading" class="dialogUrl" v-if="dialogUrl">
-        <div v-if="dialogItem.showUrl || (dialogItem.linksList && dialogItem.linksList.length)">
-            <block v-show="pc_type!=1">
-                <block v-if="dialogItem.is_type==0">
-                    <div class="title">请使用 <span>夸克APP</span> 扫码获取</div>
-                    <div class="tips">打开夸克APP- 点击搜索框中的相机 - 点击扫码</div>
-                </block>
-                <block v-else-if="dialogItem.is_type==3">
-                    <div class="title">请使用 <span>UC浏览器</span> 扫码获取</div>
-                    <div class="tips">打开UC浏览器- 点击搜索框中的相机 - 点击扫码</div>
-                </block>
-                <block v-else>
-                    <div class="title">请使用 <span>手机扫码</span> 获取</div>
-                    <div class="tips">打开微信APP- 点击右上角 - 选择扫一扫</div>
-                </block>
-                <div class="qrcode" id="qrcode"></div>
-            </block>
-            <div class="nav">
-                <div class="item">
-                    <span class="t">{{dialogItem.title}}</span>
+        <div v-if="dialogLoading" class="xy-load">
+            <h2 class="xy-load-title">⏳ 正在获取资源</h2>
+            <div class="xy-load-sub">{{ dialogItem.title }}</div>
+            <div class="xy-load-line"><span class="xy-spin"></span>正在为你生成资源链接，请稍候…</div>
+        </div>
+        <div class="xy-ok" v-if="!dialogLoading">
+            <h2 class="xy-ok-title">✅ 获取成功</h2>
+            <div class="xy-ok-sub">{{ dialogItem.xyTip || '已复制分享链接，粘贴到网盘即可保存' }}</div>
+
+            <div class="xy-res-title" v-if="dialogItem.title">{{ dialogItem.title }}</div>
+
+            <template v-if="dialogItem.linksList && dialogItem.linksList.length">
+                <div class="xy-linkbox" v-for="(l, i) in dialogItem.linksList" :key="i">
+                    <div class="xy-lab">{{ l.label || '资源链接' }}</div>
+                    <div class="xy-u"><a class="xy-u-link" :href="l.url" rel="noopener">{{ l.url }}</a></div>
+                    <div class="xy-c" v-if="l.code">提取码：{{ l.code }}</div>
                 </div>
-                <div class="item" v-show="pc_type!=2 && dialogItem.showUrl">
-                    <span>资源地址：</span>
-                    <a :href="dialogItem.showUrl" target="_blank" rel="noopener noreferrer">{{dialogItem.showUrl}}</a>
-                </div>
-                <div class="item" v-if="dialogItem.code">
-                    <span>提取码：</span><b style="color:#e60000;">{{dialogItem.code}}</b>
-                </div>
-                <div class="item" v-if="dialogItem.linksList && dialogItem.linksList.length"
-                    style="display:block;">
-                    <div v-for="(l, i) in dialogItem.linksList" :key="i"
-                        style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #ebeef5;">
-                        <span style="color:#909399;min-width:70px;flex:none;">{{ l.label || '链接' }}：</span>
-                        <a :href="l.url" target="_blank" rel="noopener noreferrer"
-                            style="color:#2b5cff;word-break:break-all;">{{ l.url }}</a>
-                        <span v-if="l.code" style="color:#e60000;flex:none;">提取码：{{ l.code }}</span>
-                    </div>
-                </div>
+            </template>
+            <div class="xy-linkbox" v-else-if="dialogItem.showUrl || dialogItem.url">
+                <div class="xy-lab">资源链接</div>
+                <div class="xy-u"><a class="xy-u-link" :href="dialogItem.showUrl || dialogItem.url" rel="noopener">{{ dialogItem.showUrl || dialogItem.url }}</a></div>
+                <div class="xy-c" v-if="dialogItem.xcode || dialogItem.code">提取码：{{ dialogItem.xcode || dialogItem.code }}</div>
             </div>
-        </div>
-        <div v-else-if="!dialogLoading">
-            <div class="title">获取失败</div>
-            <div class="tips" style="color: #FF3F3D;">{{dialogItem.message}}</div>
-        </div>
-        <div class="statement">
-            <div class="content">
-                <p>🔔 声明：本站链接均由程序自动收集自公开网盘，不存储、不传播任何文件，跳转链接指向网盘官网。</p>
-                <p>文件内容请自行辨别，如发现违规请向网盘平台举报。本站仅供学习交流，无任何收费行为。</p>
+            <div class="xy-err" v-else-if="!dialogLoading">{{ dialogItem.message || '获取失败，请稍后重试' }}</div>
+
+            <div class="xy-qrbox" v-show="pc_type!=1" v-if="dialogItem.showUrl || dialogItem.url || (dialogItem.linksList && dialogItem.linksList.length)">
+                <div class="xy-qr-tip">
+                    <template v-if="dialogItem.is_type==0">请使用 <span>夸克APP</span> 扫码保存到手机</template>
+                    <template v-else-if="dialogItem.is_type==3">请使用 <span>UC浏览器</span> 扫码获取</template>
+                    <template v-else>请使用 <span>手机</span> 扫码获取</template>
+                </div>
+                <div class="qrcode" id="qrcode"></div>
+            </div>
+            <div class="xy-acts" v-if="dialogItem.showUrl || dialogItem.url || (dialogItem.linksList && dialogItem.linksList.length)">
+                <button class="xy-btn" type="button" onclick="xyCopyAgain()">📋 再复制一次</button>
+                <button class="xy-btn ghost" type="button" onclick="xyOpenResource()">📱 查看资源</button>
+            </div>
+            <div class="xy-acts" v-if="dialogItem.showUrl || dialogItem.url || (dialogItem.linksList && dialogItem.linksList.length)">
+                <a class="xy-btn ghost" :href="dialogItem.showUrl || dialogItem.url || (dialogItem.linksList && dialogItem.linksList[0] && dialogItem.linksList[0].url) || '#'" target="_blank" rel="noopener">🔗 打开网页版</a>
+                <button class="xy-btn close" type="button" onclick="xyCloseDialog()">关闭</button>
+            </div>
+            <div class="xy-acts" v-else>
+                <button class="xy-btn close" type="button" onclick="xyCloseDialog()">关闭</button>
             </div>
         </div>
     </div>

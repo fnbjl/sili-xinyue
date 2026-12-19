@@ -27,12 +27,18 @@ class Chatbot extends QfShop
 
     public function __construct()
     {
+        parent::__construct(app()); // 父类初始化，保证 config / 盘搜 key 可用
         $this->key = base64_decode($this->encodingAESKey . "=");
     }
 
     public function index()
     {
         $encrypted = input('encrypted');
+
+        // 未带密文（健康检查 / 未配置参数）直接返回，避免空串解密报错
+        if (empty($encrypted)) {
+            return 'success';
+        }
 
         //解决全局搜时会多次接收相同消息导致多次请求的bug，原因未知
         if (!empty($encrypted)) {
@@ -43,6 +49,14 @@ class Chatbot extends QfShop
         }
 
         $msg = $this->decryptMessage($encrypted);
+        // 联调日志：记录原始报文与解密结果（>2MB 自动清空）
+        try {
+            $__log = '/tmp/chatbot_debug.log';
+            if (is_file($__log) && filesize($__log) > 2097152) { @unlink($__log); }
+            @file_put_contents($__log, date('c') . ' raw=' . substr((string)\think\facade\Request::getContent(), 0, 3000)
+                . ' | msg=' . json_encode($msg, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
+        } catch (\Throwable $e) {
+        }
 
 
         $msgtype = $msg['content']['msgtype'] ?? '';
@@ -77,6 +91,7 @@ class Chatbot extends QfShop
                 // 实例化资源模型，并搜索匹配的剧名
                 $map['page_size'] = 5;
                 $map['title'] = $newString;
+                $map['search_type'] = 1; // 走纯 LIKE 分支，跳过分词词典
                 $SourceModel = new SourceModel();
                 $result = $SourceModel->getList($map);
                 $list = $result['items'] ?? [];

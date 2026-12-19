@@ -160,8 +160,15 @@
     .listBox .left {
         padding: 0 4vw;
     }
-    .listBox .left > .source-switch:first-child {
+    .listBox .left > .source-switch:first-child,
+    .listBox .left > .filter-switch:first-child {
         margin-top: 18.5vw;
+    }
+    .listBox .filter-switch {
+        padding-top: 4vw;
+    }
+    .listBox .filter-switch h3 {
+        padding: 0;
     }
     
     .listBox h3 {

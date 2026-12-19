@@ -445,16 +445,98 @@ function getTicket($key)
  * @param int $timeout 请求超时时间，默认30秒
  * @return array 响应数组，包括header, body, detail, error
  */
-function curlHelper($url, $method = 'POST', $data = null, $header = [], $queryParams = "", $cookies = "", $timeout = 60)
+function curlHelper($url, $method = 'POST', $data = null, $header = [], $queryParams = "", $cookies = "", $timeout = 60, $useProxy = false)
 {
     // 构建查询参数
     if (!empty($queryParams)) {
         $queryString = http_build_query($queryParams);
-        $url .= '?' . $queryString;
+        // 地址里已经带 ? 时用 & 追加，避免拼出两个问号
+        $url .= (strpos($url, '?') === false ? '?' : '&') . $queryString;
     }
 
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $url);
+    // 网盘 API 域名在部分海外/托管服务器上会直连超时，配置了 api_proxy 时自动走代理
+    if (!$useProxy) {
+        $__host = strtolower((string)parse_url($url, PHP_URL_HOST));
+        foreach (['quark.cn', 'uc.cn', 'aliyundrive.com', 'alipan.com', 'xunlei.com'] as $__suffix) {
+            if ($__host === $__suffix || substr($__host, -strlen($__suffix) - 1) === '.' . $__suffix) {
+                $useProxy = true;
+                break;
+            }
+        }
+    }
+    // 后台「调度参数」里配置的网络代理：$useProxy=true 时走代理
+    // api_proxy 以 http(s):// 开头 = Worker 打包中转（心悦→Cloudflare Worker→华为云函数→国内出口）
+    if ($useProxy) {
+        $__px = '';
+        try {
+            $__px = trim((string)\think\facade\Db::table('qf_conf')->where('conf_key', 'api_proxy')->value('conf_value'));
+        } catch (\Throwable $e) { }
+        if ($__px !== '' && (stripos($__px, 'http://') === 0 || stripos($__px, 'https://') === 0)) {
+            $__ph = [];
+            foreach ((array)$header as $__h) {
+                $__p = strpos((string)$__h, ':');
+                if ($__p !== false) { $__ph[trim(substr($__h, 0, $__p))] = trim(substr($__h, $__p + 1)); }
+            }
+            $__rb = '';
+            if ($data !== null && $data !== '') { $__rb = is_string($data) ? $data : http_build_query($data); }
+            $__pl = json_encode([
+                'url' => $url,
+                'method' => strtoupper($method),
+                'headers' => empty($__ph) ? new \stdClass() : $__ph,
+                'body_b64' => base64_encode($__rb),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            // 复用 curl 句柄：转存一次要串行打十几个代理请求，
+            // 每次新建句柄都要重做一次 TLS 握手（约 300~500ms），这里按代理地址缓存句柄走长连接。
+            static $__chPool = [];
+            $__pk = md5($__px);
+            if (!isset($__chPool[$__pk])) { $__chPool[$__pk] = curl_init(); }
+            $__ch = $__chPool[$__pk];
+            curl_setopt($__ch, CURLOPT_URL, $__px);
+            curl_setopt($__ch, CURLOPT_POST, true);
+            curl_setopt($__ch, CURLOPT_POSTFIELDS, $__pl);
+            curl_setopt($__ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'X-Proxy-Key: xy9f3Kd7Qm2Wp5Tz8Lr4Nv6Bc1Hj0Ys', 'Connection: keep-alive']);
+            curl_setopt($__ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($__ch, CURLOPT_TIMEOUT, max(45, (int)$timeout));
+            curl_setopt($__ch, CURLOPT_CONNECTTIMEOUT, 15);
+            curl_setopt($__ch, CURLOPT_TCP_KEEPALIVE, 1);
+            curl_setopt($__ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($__ch, CURLOPT_SSL_VERIFYHOST, false);
+            $__r = curl_exec($__ch);
+            if ($__r === false) {
+                $__e = '中转请求失败：' . curl_error($__ch);
+                curl_close($__ch);
+                unset($__chPool[$__pk]);
+                return ['error' => $__e, 'header' => '', 'body' => json_encode(['status' => -1, 'code' => -1, 'message' => $__e, 'msg' => $__e, 'errmsg' => $__e], JSON_UNESCAPED_UNICODE), 'detail' => []];
+            }
+            $__j = json_decode((string)$__r, true);
+            if (!is_array($__j) || !isset($__j['status'])) {
+                $__e = '中转返回异常：' . substr((string)$__r, 0, 200);
+                return ['error' => $__e, 'header' => '', 'body' => json_encode(['status' => -1, 'code' => -1, 'message' => $__e, 'msg' => $__e, 'errmsg' => $__e], JSON_UNESCAPED_UNICODE), 'detail' => []];
+            }
+            if ((int)$__j['status'] < 0) {
+                $__e = '中转失败：' . (string)($__j['error'] ?? 'unknown');
+                return ['error' => $__e, 'header' => '', 'body' => json_encode(['status' => -1, 'code' => -1, 'message' => $__e, 'msg' => $__e, 'errmsg' => $__e], JSON_UNESCAPED_UNICODE), 'detail' => []];
+            }
+            $__hd = "HTTP/1.1 " . (int)$__j['status'] . " OK\r\n";
+            foreach ((array)($__j['headers'] ?? []) as $__k => $__v) {
+                if (is_array($__v)) continue;
+                $__hd .= $__k . ': ' . $__v . "\r\n";
+            }
+            $__hd .= "\r\n";
+            return [
+                'header' => $__hd,
+                'body' => base64_decode((string)($__j['body_b64'] ?? '')),
+                'detail' => ['http_code' => (int)$__j['status']],
+            ];
+        }
+        if ($__px !== '') {
+            curl_setopt($ch, CURLOPT_PROXY, $__px);
+            if (stripos($__px, 'socks5h://') === 0) { curl_setopt($ch, CURLOPT_PROXYTYPE, CURLPROXY_SOCKS5_HOSTNAME); }
+            elseif (stripos($__px, 'socks5://') === 0) { curl_setopt($ch, CURLOPT_PROXYTYPE, CURLPROXY_SOCKS5); }
+        }
+    }
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
     curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
@@ -493,8 +575,18 @@ function curlHelper($url, $method = 'POST', $data = null, $header = [], $queryPa
 
     if ($response === false) {
         $error = curl_error($ch);
+        $errno = curl_errno($ch);
         curl_close($ch);
-        return ['error' => $error];
+        $__fail = '网络请求失败：' . ($error ?: ('curl error ' . $errno));
+        return [
+            'error' => $error,
+            'header' => '',
+            'body' => json_encode([
+                'status' => -1, 'code' => -1, 'errno' => -1,
+                'message' => $__fail, 'msg' => $__fail, 'errmsg' => $__fail,
+            ], JSON_UNESCAPED_UNICODE),
+            'detail' => [],
+        ];
     }
 
     $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
@@ -794,6 +886,10 @@ function highlightKeywords($title, $searchTitle)
  * @return int 网盘类型
  */
 function determineIsType($url) {
+    // 磁力 / 电驴 / 迅雷专用链：统一归为「磁力」(8)
+    if (preg_match('#^(magnet:\?|ed2k://|thunder://)#i', (string)$url)) {
+        return 8;
+    }
     $domains = [
         'alipan.com' => 1,
         'aliyundrive.com' => 1,
@@ -896,8 +992,8 @@ function parseImportRows($input)
             }
             if (preg_match('#https?://[^\s<>"\']+#i', $ln, $um)) {
                 $u = rtrim($um[0]);
-                // 跳过教程等非网盘地址
-                if (preg_match('#sili\.cc\.cd#i', $u) || preg_match('/教程/u', $label)) {
+                // 只统计/收集网盘相关链接，教程与说明类链接跳过
+                if (preg_match('#sili\.cc\.cd#i', $u) || preg_match('/教程/u', $label) || (function_exists('is_netdisk_link') ? !is_netdisk_link($u) : false)) {
                     $label = '';
                     continue;
                 }
@@ -1240,4 +1336,16 @@ function decryptObject($encryptedObject) {
     // 将解密后的 JSON 字符串转换回对象
     $object = json_decode($decryptedJson, true);  // true 转换为关联数组
     return $object;
+}
+
+if (!function_exists('is_netdisk_link')) {
+    /**
+     * 是否网盘分享链接（用于统计多链接条数，过滤教程/说明等非网盘链接）
+     */
+    function is_netdisk_link($url)
+    {
+        $url = trim((string)$url);
+        if ($url === '') { return false; }
+        return (bool)preg_match('#^https?://[^\s]*(pan\.quark\.cn|pan\.baidu\.com|yun\.baidu\.com|eyun\.baidu\.com|aliyundrive\.com|alipan\.com|drive\.uc\.cn|fast\.uc\.cn|pan\.xunlei\.com|yun\.139\.com|caiyun\.139\.com|139\.com|lanzou[a-z0-9-]*\.com|123pan\.com|123[0-9]{3}\.com|115\.com|115cdn\.com|anxia\.com|cloud\.189\.cn)#i', $url);
+    }
 }

@@ -8,6 +8,7 @@ abstract class BasePan
     protected $url;
     protected $isType;
     protected $expired_type;
+    protected $expire_days;
     protected $ad_fid;
     protected $stoken;
 
@@ -17,6 +18,7 @@ abstract class BasePan
         $this->url = $config['url'] ?? '';
         $this->isType = $config['isType'] ?? 0;
         $this->expired_type = $config['expired_type'] ?? 1;
+        $this->expire_days = $config['expire_days'] ?? 0;
         $this->ad_fid = $config['ad_fid'] ?? '';
         $this->stoken = $config['stoken'] ?? '';
     }

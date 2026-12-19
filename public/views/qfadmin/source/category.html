@@ -15,7 +15,7 @@
             <el-button icon="el-icon-warning-outline" size="small" @click="allShow=true" plain>如何全部转存？</el-button>
         </el-form-item>
     </el-form>
-    <el-table :data="dataList" @selection-change="changeSelection" v-loading="loading">
+    <el-table ref="table" :data="dataList" @selection-change="changeSelection" v-loading="loading" style="user-select: none;">
         <el-table-column type="selection" width="50">
         </el-table-column>
         <el-table-column prop="source_category_id" label="ID" width="60">
@@ -49,8 +49,11 @@
                 </el-switch>
             </template>
         </el-table-column>
-        <el-table-column prop="sort" label="排序" width="150" align="center">
-        </el-table-column>
+        <el-table-column label="排序" width="150" align="center">
+                <template slot-scope="scope">
+                    <span style="margin-right:6px;font-size:12px;color:#bbb;cursor:grab;" title="按住拖动">⠿</span>{{scope.row.sort}}
+                </template>
+            </el-table-column>
         <el-table-column label="操作" width="200">
             <template slot-scope="scope">
                 <el-link type="primary" @click="s2Btn(scope.row)"
@@ -65,7 +68,7 @@
 
     <!-- 添加框 -->
     <el-dialog title="添加资源分类名称" :visible.sync="dialogFormAdd" width="500px" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false'>
+        :close-on-click-modal='true'>
         <el-form :model="formAdd" :rules="rules" ref="formAdd">
 
             <el-form-item prop="name" label="分类名称" :label-width="formLabelWidth">
@@ -86,7 +89,7 @@
     </el-dialog>
     <!-- 修改框 -->
     <el-dialog title="修改资源分类信息" :visible.sync="dialogFormEdit" width="500px" :modal-append-to-body='false'
-        append-to-body :close-on-click-modal='false'>
+        append-to-body :close-on-click-modal='true'>
         <el-form :model="formEdit" :rules="rules" ref="formEdit">
             <el-form-item prop="name" label="分类名称" :label-width="formLabelWidth">
                 <el-input size="medium" autocomplete="off" v-model="formEdit.name" disabled></el-input>
@@ -105,7 +108,7 @@
     </el-dialog>
     <!-- 每日更新 -->
     <el-dialog title="每日更新" :visible.sync="dayShow" width="500px" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false'>
+        :close-on-click-modal='true'>
         <div style="margin-bottom: 20px;font-size:14px;color:#666;line-height: 2">
             <font color=orangered>功能暂停使用</font>
             <p>自动更新：<font color=orangered>转存当日及昨天的资源数据；</font>
@@ -119,7 +122,7 @@
 
     <!-- 全部更新 -->
     <el-dialog title="全部转存" :visible.sync="allShow" width="500px" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal='false'>
+        :close-on-click-modal='true'>
         <div style="margin-bottom: 20px;font-size:14px;color:#666;line-height: 2">
             <font color=orangered>功能暂停使用</font>
             <p>全部转存：<font color=orangered>一键转存所有资源到自己的网盘及系统中</font>
@@ -130,6 +133,10 @@
     </el-dialog>
 
     {include file="common/footer"/}
+    <style>
+        .el-table__row.row-dragging { opacity: .45; background: #eef4ff !important; }
+        .el-table__row.row-drag-over td { border-top: 2px solid #2b5cff !important; }
+    </style>
     <script>
         var app = new Vue({
             el: '#app',
@@ -142,6 +149,7 @@
                     loading: true,
                     dataList: [],
                     selectList: [],
+                    dragFrom: null,
                     formAdd: {
                         image: '',
                         sort: 0
@@ -298,6 +306,7 @@
                             that.loading = false;
                             if (response.data.code == CODE_SUCCESS) {
                                 that.dataList = response.data.data;
+                                that.setupDrag();
                             } else {
                                 that.$message.error(response.data.message);
                             }
@@ -310,6 +319,86 @@
                 },
 
 
+                // 给表格行绑原生拖拽事件，拖动后重排并同步排序号
+                setupDrag() {
+                    var that = this;
+                    this.$nextTick(function () {
+                        var wrap = that.$refs.table && that.$refs.table.$el;
+                        if (!wrap) return;
+                        var tbody = wrap.querySelector('.el-table__body-wrapper tbody');
+                        if (!tbody) return;
+                        var rows = tbody.querySelectorAll('tr.el-table__row');
+                        rows.forEach(function (tr, idx) {
+                            tr.setAttribute('draggable', 'true');
+                            tr.style.cursor = 'move';
+                            tr.ondragstart = function (e) {
+                                that.dragFrom = idx;
+                                e.dataTransfer.effectAllowed = 'move';
+                                try { e.dataTransfer.setData('text/plain', String(idx)); } catch (err) {}
+                                tr.classList.add('row-dragging');
+                            };
+                            tr.ondragover = function (e) {
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = 'move';
+                                if (that.dragFrom === null || that.dragFrom === idx) return;
+                                rows.forEach(function (r) { r.classList.remove('row-drag-over'); });
+                                tr.classList.add('row-drag-over');
+                            };
+                            tr.ondragleave = function () { tr.classList.remove('row-drag-over'); };
+                            tr.ondrop = function (e) {
+                                e.preventDefault();
+                                tr.classList.remove('row-drag-over');
+                                var from = that.dragFrom;
+                                that.dragFrom = null;
+                                if (from === null || from === idx) return;
+                                that.moveRow(from, idx);
+                            };
+                            tr.ondragend = function () {
+                                tr.classList.remove('row-dragging');
+                                rows.forEach(function (r) { r.classList.remove('row-drag-over'); });
+                                that.dragFrom = null;
+                            };
+                        });
+                    });
+                },
+                moveRow(from, to) {
+                    var list = this.dataList.slice();
+                    var moved = list.splice(from, 1)[0];
+                    list.splice(to, 0, moved);
+                    // 排序号跟着变：把原来的排序值按降序重新分配给新顺序；有重复值时从最大值往下顺延
+                    var vals = list.map(function (x) { return Number(x.sort) || 0; }).sort(function (a, b) { return b - a; });
+                    var uniq = {};
+                    vals.forEach(function (v) { uniq[v] = 1; });
+                    if (Object.keys(uniq).length !== vals.length) {
+                        var mx = Math.max.apply(null, vals);
+                        for (var i = 0; i < list.length; i++) { vals[i] = Math.max(0, mx - i); }
+                    }
+                    list.forEach(function (row, i) { row.sort = vals[i]; });
+                    this.dataList = list;
+                    this.setupDrag();
+                    this.saveSort();
+                },
+                saveSort() {
+                    var that = this;
+                    var items = this.dataList.map(function (x) {
+                        return { source_category_id: x.source_category_id, sort: x.sort };
+                    });
+                    axios.post('/admin/source_category/resort', Object.assign({}, PostBase, {
+                        items: JSON.stringify(items)
+                    }))
+                        .then(function (response) {
+                            if (response.data.code == CODE_SUCCESS) {
+                                that.$message({ message: '排序已保存', type: 'success' });
+                            } else {
+                                that.$message.error(response.data.message);
+                                that.getList();
+                            }
+                        })
+                        .catch(function (error) {
+                            that.$message.error('服务器内部错误');
+                            that.getList();
+                        });
+                },
                 s2Btn(row) {
                     let that = this
                     if (row.source_category_id != 1) return that.$message.error('当前版本仅支持短剧');

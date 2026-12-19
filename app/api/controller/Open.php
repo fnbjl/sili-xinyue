@@ -41,7 +41,7 @@ class Open extends QfShop
                 "url" => $res['data']['share_url'],
                 "is_type" => determineIsType($res['data']['share_url']),
                 "code" => $res['data']['code'] ?? $urlData['code'] ?? '',
-                "is_time" => $urlData['expired_type']==2 ? 1 : 0,
+                "is_time" => $urlData['expired_type']!=1 ? 1 : 0,
                 "update_time" => time(),
                 "create_time" => time(),
                 "fid" => is_array($res['data']['fid'] ?? '') ? json_encode($res['data']['fid']) : ($res['data']['fid'] ?? '')

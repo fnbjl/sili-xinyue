@@ -302,4 +302,34 @@ class SourceCategory extends QfShop
         return jok("操作成功");
     }
 
+    /**
+     * 拖拽排序后批量保存新排序值
+     * 前端传 items: JSON 字符串，[{source_category_id, sort}, ...]
+     */
+    public function resort()
+    {
+        $error = $this->access();
+        if ($error) {
+            return $error;
+        }
+        $items = input('items');
+        if (is_string($items)) {
+            $items = json_decode(html_entity_decode($items), true);
+        }
+        if (!is_array($items) || !$items) {
+            return jerr("参数必须填写", 400);
+        }
+        foreach ($items as $it) {
+            $id = isset($it['source_category_id']) ? intval($it['source_category_id']) : 0;
+            if ($id <= 0) {
+                continue;
+            }
+            $this->model->where("source_category_id", $id)->update([
+                "sort" => isset($it['sort']) ? intval($it['sort']) : 0,
+                "update_time" => time(),
+            ]);
+        }
+        return jok("排序已更新");
+    }
+
 }

@@ -1,21 +1,406 @@
 {include file="news/common/header"}
+    <!-- 页面样式：必须在 Vue 模板(#app)之外，否则 Vue 编译会丢弃 style 标签 -->
+        <style>
+            /* 页脚不要被撑成大片空白：强制按内容高度 */
+            #app > .footerBox { height: auto !important; min-height: 0 !important; max-height: none !important; }
+            #app > .footerBox > .box { height: auto !important; min-height: 0 !important; max-height: none !important; }
+            /* 页脚（改好 / 网站地图）：钉在页面最底端（正常文档流，不浮在内容上方） */
+            #app > .footerBox {
+                position: static !important;
+                flex: 0 0 auto !important;
+                left: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                z-index: auto !important;
+                margin: 0 !important;
+                padding: 4px 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+                background: transparent !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                text-align: center !important;
+                line-height: 1.3 !important;
+            }
+            #app > .footerBox .box { margin: 0 !important; padding: 0 !important; background: transparent !important; text-align: center !important; }
+            #app > .footerBox p {
+                margin: 0 !important;
+                font-size: 12px !important;
+                line-height: 1.35 !important;
+                color: #9aa0a8 !important;
+            }
+            #app > .footerBox a { color: #9aa0a8 !important; }
+            /* 整页变成固定高度布局：只有中间结果区(listBox)自己滚动，搜索框和底部两行不动 */
+            html, body { height: 100% !important; overflow: hidden !important; overflow: clip !important; }
+            /* PC：标题栏 fixed 高 68px，占位块不能被 flex 压缩，否则内容会钻到标题栏下面被挡住 */
+            #app > .headerKox { flex: 0 0 68px !important; height: 68px !important; min-height: 68px !important; }
+            #app {
+                height: 100% !important;
+                max-height: 100dvh !important;
+                min-height: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+                overflow: clip !important;
+                padding-bottom: 0 !important;
+            }
+            #app > .listBox {
+                flex: 1 1 auto !important;
+                min-height: 0 !important;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                padding-bottom: 14px !important;
+            }
+            /* 结果少时不要把容器撑出大片空白（页脚紧跟内容） */
+            .listBox,
+            .listBox .left,
+            .listBox .box,
+            .listBox .left .box,
+            .listBox .Ebox { min-height: 0 !important; }
+            /* 移动端：搜索框改成正常流里的固定一块（不再 position:fixed），正文不需要再留出它的高度 */
+            @media screen and (max-width: 768px) {
+                /* 顶部标题栏也回到正常流，否则它是 fixed 会盖住下面的搜索框 */
+                #app > .headerBox {
+                    position: relative !important;
+                    top: auto !important;
+                    height: 15vw !important;
+                    flex: 0 0 auto !important;
+                    overflow: visible !important;
+                    z-index: auto !important;
+                }
+                /* 标题栏里的 .bg 是 absolute + 100vh，会把搜索框和列表整个盖住 */
+                #app > .headerBox > .bg {
+                    position: absolute !important;
+                    top: 0 !important;
+                    left: 0 !important;
+                    right: 0 !important;
+                    height: 100% !important;
+                }
+                /* 主题给 fixed 标题栏准备的等高占位块；标题栏回到正常流后它是多余的 15vw 大白块 */
+                #app > .headerKox { display: none !important; }
+                #app > .searchBox.searchList {
+                    position: static !important;
+                    top: auto !important;
+                    left: auto !important;
+                    right: auto !important;
+                    z-index: auto !important;
+                    flex: 0 0 auto !important;
+                    margin: 0 !important;
+                    padding: 2px 5vw 2vw !important;
+                    display: block !important;
+                    background: #fff !important;
+                    height: auto !important;
+                    max-height: none !important;
+                    overflow: visible !important;
+                }
+                .listBox { padding-top: 0 !important; min-height: 0 !important; }
+                .listBox .left { width: 100% !important; }
+                /* 单行显示，超出部分横向拖动，不再换行 */
+                .listBox .left > .source-switch,
+                .listBox .left > .filter-switch {
+                    flex-wrap: nowrap !important;
+                    overflow: hidden !important;
+                    white-space: nowrap !important;
+                    row-gap: 0 !important;
+                }
+                .listBox .left > .source-switch .switch-items,
+                .listBox .left > .filter-switch .switch-items {
+                    flex: 1 1 auto !important;
+                    min-width: 0 !important;
+                    flex-wrap: nowrap !important;
+                    overflow-x: auto !important;
+                    overflow-y: hidden !important;
+                    -webkit-overflow-scrolling: touch !important;
+                    column-gap: 4vw !important;
+                    height: auto !important;
+                    padding-bottom: 1px !important;
+                    scrollbar-width: none;
+                    -ms-overflow-style: none;
+                }
+                .listBox .left > .source-switch .switch-items::-webkit-scrollbar,
+                .listBox .left > .filter-switch .switch-items::-webkit-scrollbar { display: none !important; height: 0 !important; }
+                .listBox .left > .source-switch .switch-items a,
+                .listBox .left > .filter-switch .switch-items a { white-space: nowrap !important; flex: none !important; }
+                .listBox .left > .source-switch > h3,
+                .listBox .left > .filter-switch > h3 { flex: none !important; font-size: 3.8vw !important; }
+                /* 移动端：收掉筛选行与结果标题之间的空白 */
+                .listBox .Ebox { margin-top: 2px !important; margin-bottom: 8px !important; }
+                .Ebox .Qbtn { padding-top: 5px !important; padding-bottom: 6px !important; margin: 0 !important; }
+                .Ebox .Qbtn .btn p { margin: 0 !important; line-height: 1.5 !important; }
+            }
+            /* 搜索源 / 筛选 两条栏贴在一起，避免中间空一大截 */
+            .listBox .left > .source-switch,
+            .listBox .left > .filter-switch {
+                display: flex;
+                align-items: center;
+                margin: 0 !important;
+                padding: 0 !important;
+                min-height: 0 !important;
+                line-height: 1.4 !important;
+            }
+            .listBox .left > .filter-switch { margin-top: 2px !important; }
+            .listBox .left > .source-switch > h3,
+            .listBox .left > .filter-switch > h3 {
+                margin: 0 6px 0 0 !important;
+                line-height: 28px !important;
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+            }
+            .listBox .left > .source-switch .switch-items,
+            .listBox .left > .filter-switch .switch-items {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        </style>
+        <style>
+/* ===== 云影阁同款搜索结果卡片（20261218） ===== */
+.Ebox .list .xy-card {
+    display: block !important;
+    width: 100%;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e6e8ec;
+    border-radius: 12px;
+    padding: 7px 14px;
+    margin: 0 0 6px;
+    transition: border-color .15s, transform .15s;
+    text-align: left;
+}
+.Ebox .list .xy-card:hover { border-color: #e8a547; transform: translateY(-1px); }
+.xy-card-top { display: flex; align-items: flex-start; gap: 8px; }
+.xy-card-title {
+    flex: 1; min-width: 0;
+    font-size: 13.5px; line-height: 1.34; font-weight: 600;
+    color: #1f2329; white-space: normal; word-break: break-all;
+    overflow: visible; cursor: pointer;
+}
+.xy-card-foot { display: flex; justify-content: flex-end; align-items: center; margin-top: 5px; }
+.xy-card-btn {
+    flex: none; white-space: nowrap;
+    border: 0; border-radius: 0;
+    padding: 0; font-size: 13px; font-weight: 500; line-height: 1.4;
+    cursor: pointer; font-family: inherit;
+    background: none; color: var(--theme-color, #3e3e3e);
+    display: inline-flex; align-items: center;
+    transition: opacity .15s;
+}
+.xy-card-btn .xy-card-btn-ico { width: 20px; height: 20px; margin-right: 5px; flex: none; object-fit: contain; }
+/* 标签行：按钮靠右，与网盘/来源/校验等标签同一行 */
+.Ebox .list .xy-card .xy-card-meta .xy-card-btn { margin-left: auto; flex: none; padding-left: 8px; }
+.Ebox .list .xy-card .xy-card-meta .xy-card-btn .xy-card-btn-ico { width: 18px; height: 18px; margin-right: 4px; }
+.xy-card-btn:hover { opacity: .72; }
+.xy-card-meta {
+    color: #8b9bb4; font-size: 12px; margin-top: 3px;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+}
+.xy-tag {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; line-height: 1.3; padding: 2px 7px;
+    border-radius: 6px; white-space: nowrap; border: 1px solid transparent;
+}
+.xy-tag-pan { background: rgba(232,165,71,.15); color: #b8761f; border-color: rgba(232,165,71,.28); font-weight: 600; }
+.xy-tag-valid { background: rgba(60,180,90,.12); color: #2e9d54; border-color: rgba(60,180,90,.25); font-weight: 600; }
+.xy-tag-invalid { background: rgba(245,108,108,.10); color: #d9534f; border-color: rgba(245,108,108,.25); font-weight: 600; }
+.xy-tag-grey { background: rgba(128,128,128,.08); color: #8b9bb4; border-color: #e6e8ec; }
+/* ===== 本地搜条目：套用与全网搜一致的列表卡片，只保留本地标题颜色/字体和「来源」 ===== */
+.listBox .left .box .list .item.xy-card {
+    display: block !important;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0;
+    padding: 9px 4px;
+    border-bottom: 1px dashed #e2e5ea;
+}
+.listBox .left .box .list .item.xy-card:last-child { border-bottom: 0; }
+.listBox .left .box .list .item.xy-card:hover { background: rgba(232,165,71,.05); }
+.box .list .item .xy-card-top { display: flex; align-items: flex-start; gap: 8px; }
+.box .list .item .xy-card-title {
+    flex: 1; min-width: 0;
+    font-size: 17px; font-weight: bold; line-height: 1.34;
+    color: var(--theme-theme, #133ab3);
+    white-space: normal; word-break: break-all;
+    padding: 0; cursor: pointer;
+}
+.box .list .item .xy-card-meta {
+    color: #8b9bb4; font-size: 12px; margin-top: 3px;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+}
+.xy-card-acts { display: flex; gap: 6px; flex: none; align-self: center; }
+.xy-card-btn-ghost { background: #f2f3f5 !important; color: #54606f !important; }
+@media screen and (max-width: 768px) {
+    .box .list .item .xy-card-title { font-size: 4.6vw; }
+}
+/* ===== 不要框：结果区去卡片框，条目之间用虚线分隔（20261219） ===== */
+.listBox .Ebox {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+}
+/* ===== 中间结果区加一个白色模块（只加底色和圆角，其他不动） ===== */
+.listBox .Ebox {
+    background: #fff !important;
+    border: 1px solid #f0f1f3 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04) !important;
+    padding: 4px 12px 10px !important;
+}
+.Ebox .list .xy-card,
+.Ebox .list .xy-card:hover {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    margin: 0;
+    padding: 9px 4px;
+    border-bottom: 1px dashed #e2e5ea;
+}
+.Ebox .list .xy-card:last-child { border-bottom: 0; }
+.Ebox .list .xy-card:hover { background: rgba(232,165,71,.05); }
+.listBox .Ebox .Qbtn { border-bottom: 1px dashed #e2e5ea; padding-bottom: 6px; }
+/* 全网搜结果条：标题 17px 加粗，行距与行内间距放松（20261219） */
+.listBox .Ebox .list .xy-card { padding: 11px 4px 12px; }
+.listBox .Ebox .list .xy-card .xy-card-title {
+    font-size: 17px;
+    font-weight: bold;
+    line-height: 1.4;
+}
+.listBox .Ebox .list .xy-card .xy-card-meta { margin-top: 6px; gap: 8px 6px; }
+/* 标签行保持一行：标签略收边、按钮贴右 */
+.listBox .Ebox .list .xy-card .xy-card-meta { flex-wrap: nowrap; }
+.listBox .Ebox .list .xy-card .xy-card-meta .xy-tag { padding: 2px 5px; }
+/* 来源标签：置顶=淡红，未置顶=蓝；均带同色系细框（20261219） */
+.listBox .Ebox .list .xy-card .xy-card-meta .xy-src-top {
+    background: rgba(245, 108, 108, .10);
+    color: #d9534f;
+    border: 1px solid rgba(245, 108, 108, .32);
+    font-weight: 600;
+}
+.listBox .Ebox .list .xy-card .xy-card-meta .xy-src-normal {
+    background: rgba(19, 58, 179, .07);
+    color: #133ab3;
+    border: 1px solid rgba(19, 58, 179, .22);
+}
+/* 在线文档 doc 插件来源标签：粉色框（yx:xxx） */
+.listBox .Ebox .list .xy-card .xy-card-meta .xy-src-doc {
+    background: rgba(255, 105, 180, .12);
+    color: #e0459a;
+    border: 1px solid rgba(255, 105, 180, .42);
+    font-weight: 600;
+}
+.listBox .Ebox .list .xy-card .xy-card-meta .xy-card-btn { padding-left: 6px; font-size: 12.5px; }
+/* 搜索源 / 筛选 两行下面不要分割线 */
+.listBox .left > .source-switch,
+.listBox .left > .filter-switch { border-bottom: 0 !important; padding-bottom: 0 !important; }
+/* 移动端：标题栏与搜索框回到正常文档流，避免被 fixed 层叠盖住 */
+/* 结果流式插入时禁止浏览器自动锚定滚动，否则列表会自己往上跑 */
+html, body, #app, #app > .listBox, #app > .listBox .left { overflow-anchor: none !important; }
+@media screen and (max-width: 768px) {
+    #app > .searchBox.searchList { position: static !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; z-index: auto !important; margin: 0 !important; padding: 2px 5vw 2vw !important; }
+    #app > .searchBox.searchList .search { margin-top: 0 !important; }
+    #app > .listBox { padding-top: 0 !important; }
+    /* 标题栏里的 .bg 是 absolute 且高 100vh，会盖住下面所有内容，限定它只在标题栏高度内 */
+    #app > .headerBox .bg { height: 100% !important; max-height: 100% !important; }
+}
+/* xyStat: 结果统计条（资源 / 类型 / 校验 / 用时），直接铺在页面上，只用下方灰线分隔 */
+/* 本地搜统计条：贴白模块顶部，右侧留出滑块空间 */
+.listBox .left .box .xy-stat-local { padding: 2px 4px 8px; margin: 0 0 2px; flex: 0 0 auto; }
+.listBox .left .box .xy-stat-local .xy-stat-item { font-size: 12.5px; }
+/* 本地搜白模块与全网搜白模块对齐（主题里 .box 默认 margin-top:4vw，Ebox 是 2px） */
+.listBox .left > .box { margin-top: 2px !important; }
+
+.listBox .xy-stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: transparent; border: 0; border-bottom: 1px solid #e6e8ec; border-radius: 0; box-shadow: none; padding: 5px 2px 9px; margin: 0; }
+.listBox .xy-stat .xy-stat-item { display: flex; align-items: center; gap: 5px; min-width: 0; color: #667085; font-size: 13px; line-height: 1; }
+.listBox .xy-stat .xy-stat-ico { width: 15px; height: 15px; flex: none; color: #8a919e; }
+.listBox .xy-stat .xy-stat-lab { white-space: nowrap; }
+.listBox .xy-stat .xy-stat-time { min-width: 46px; text-align: right; }
+.listBox .xy-stat .xy-stat-val { color: #1f2329; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media screen and (max-width: 768px) {
+    .listBox .xy-stat { padding: 4px 2px 8px; gap: 4px; }
+    .listBox .xy-stat .xy-stat-item { font-size: 12px; gap: 4px; }
+    .listBox .xy-stat .xy-stat-ico { width: 14px; height: 14px; }
+    .listBox .xy-stat .xy-stat-val { font-size: 14px; }
+}
+/* xyPin2 (20261219): 固定高度布局——搜索源/筛选钉住，白色结果模块固定大小，只在模块内部滚动 */
+#app > .listBox {
+    overflow: hidden !important;
+    padding-bottom: 0 !important;
+}
+#app > .listBox > .left {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+#app > .listBox > .left > .source-switch,
+#app > .listBox > .left > .filter-switch {
+    position: static !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+    background: var(--theme-background, #fafafa) !important;
+    padding-bottom: 3px !important;
+}
+#app > .listBox > .left > .Ebox,
+#app > .listBox > .left > .box {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    margin-bottom: 8px !important;
+    /* 原生滚动条隐藏，改用自绘、可拖动的滑块 */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+#app > .listBox > .left > .Ebox::-webkit-scrollbar,
+#app > .listBox > .left > .box::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+.listBox .Ebox { padding-right: 8px !important; }
+/* xySbar: 结果模块右侧的滑动块（可按住拖动快速滚动） */
+.xy-sbar {
+    position: absolute;
+    right: 6px;
+    width: 16px;
+    z-index: 8;
+    display: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.xy-sbar.xy-show { display: block; }
+.xy-sbar .xy-sbar-thumb {
+    position: absolute;
+    right: 4px;
+    width: 6px;
+    min-height: 40px;
+    border-radius: 999px;
+    background: rgba(31, 35, 41, .20);
+    transition: background .15s;
+    pointer-events: none;          /* 触摸事件交给外层 16px 热区，手指按在细条上也能拖 */
+    touch-action: none;
+}
+.xy-sbar.xy-act .xy-sbar-thumb,
+.xy-sbar .xy-sbar-thumb.xy-drag { background: rgba(31, 35, 41, .45); }
+</style>
 </head>
 
 <body>
+<script>window.__FT = {$front_types_json|raw};</script>
     <div class="headBg" style="background-image: url({$config.home_bg});"></div>
     <div id="app" v-cloak>
         {include file="news/common/head"}
-        <div class="searchBox searchList">
+        <div class="searchBox searchList" style="position:static !important;top:auto !important;left:auto !important;right:auto !important;z-index:auto !important;margin:0 !important;">
             <div class="search">
-                {if condition="$config.is_quan != 1"}
-                <div class="select" @click="selectBtn" v-if="currentSource === 0">
-                    {if condition="$category_id == ''"}全部{/if}
-                    {foreach $category as $key=>$vo }
-                    {if condition='$category_id == $vo.id'}{$vo.name}{/if}
-                    {/foreach}
-                    <i class="iconfont icon-xiala" style="font-size: 3vw"></i>
-                </div>
-                {/if}
                 <input type="text" v-model="keyword" placeholder="输入关键字进行搜索" @keyup.enter="searchBtn"
                     confirm-type="search" @confirm="searchBtn">
                 <div class="btn" @click="searchBtn">
@@ -23,21 +408,7 @@
                 </div>
             </div>
         </div>
-        <div class="listBox">
-            <div class="screen">
-                {if condition="$config.is_quan != 1"}
-                <div class="fixed" v-if="currentSource === 0">
-                    <h3>筛选</h3>
-                    <div class="box" v-if="currentSource === 0">
-                        <a href="javascript:;" data-cat="0" onclick="filterCat(this)" class="{eq name='category_id' value='' }active{/eq}">全部</a>
-                        {foreach $category as $key=>$vo }
-                        <a href="javascript:;" data-cat="{$vo.id}" onclick="filterCat(this)"
-                            class="{if condition='$category_id == $vo.id'}active{/if}">{$vo.name}</a>
-                        {/foreach}
-                    </div>
-                </div>
-                {/if}
-            </div>
+<div class="listBox">
             <div class="left">
                 {if condition="$config.is_quan == 1"}
                 <div class="source-switch">
@@ -47,9 +418,32 @@
                         <a href="javascript:;" onclick="switchSource(1)" :class="{active: currentSource==1}">全网搜</a>
                     </div>
                 </div>
-                <div class="source-switch" v-show="currentSource === 0">
+                {/if}
+                <!-- 筛选：横排一行，全网搜显示网盘类型，本地搜显示分类 -->
+                <div class="filter-switch">
                     <h3>筛选：</h3>
-                    <div class="switch-items">
+                    <div class="switch-items" v-if="currentSource === 1">
+                        <a href="javascript:;" onclick="setType(-1)" :class="{active: is_type==-1}">全部<span> ({{ panCount(-1) }})</span></a>
+                        {if condition="$ft_is_all || in_array('0', $front_types)"}
+                        <a href="javascript:;" onclick="setType(0)" :class="{active: is_type==0}">夸克<span> ({{ panCount(0) }})</span></a>
+                        {/if}
+                        {if condition="$ft_is_all || in_array('2', $front_types)"}
+                        <a href="javascript:;" onclick="setType(2)" :class="{active: is_type==2}">百度<span> ({{ panCount(2) }})</span></a>
+                        {/if}
+                        {if condition="$ft_is_all || in_array('3', $front_types)"}
+                        <a href="javascript:;" onclick="setType(3)" :class="{active: is_type==3}">UC<span> ({{ panCount(3) }})</span></a>
+                        {/if}
+                        {if condition="$ft_is_all || in_array('4', $front_types)"}
+                        <a href="javascript:;" onclick="setType(4)" :class="{active: is_type==4}">迅雷<span> ({{ panCount(4) }})</span></a>
+                        {/if}
+                        {if condition="$ft_is_all || in_array('5', $front_types)"}
+                        <a href="javascript:;" onclick="setType(5)" :class="{active: is_type==5}">移动<span> ({{ panCount(5) }})</span></a>
+                        {/if}
+                        {if condition="$ft_is_all || in_array('8', $front_types)"}
+                        <a href="javascript:;" onclick="setType(8)" :class="{active: is_type==8}">磁力<span> ({{ panCount(8) }})</span></a>
+                        {/if}
+                    </div>
+                    <div class="switch-items" v-else>
                         <a href="javascript:;" data-cat="0" onclick="filterCat(this)" class="{eq name='category_id' value='' }active{/eq}">全部</a>
                         {foreach $category as $key=>$vo }
                         <a href="javascript:;" data-cat="{$vo.id}" onclick="filterCat(this)"
@@ -57,75 +451,88 @@
                         {/foreach}
                     </div>
                 </div>
-                <div class="source-switch" v-show="currentSource === 1">
-                    <h3>筛选：</h3>
-                    <div class="switch-items">
-                        <a href="javascript:;" onclick="setType(-1)" :class="{active: is_type==-1}">全部</a>
-                        <a href="javascript:;" onclick="setType(0)" :class="{active: is_type==0}">夸克网盘</a>
-                        <a href="javascript:;" onclick="setType(2)" :class="{active: is_type==2}">百度网盘</a>
-                        <a href="javascript:;" onclick="setType(3)" :class="{active: is_type==3}">UC网盘</a>
-                        <a href="javascript:;" onclick="setType(4)" :class="{active: is_type==4}">迅雷云盘</a>
-                        <a href="javascript:;" onclick="setType(5)" :class="{active: is_type==5}">移动云盘</a>
-                        <a href="javascript:;" onclick="setType(6)" :class="{active: is_type==6}">合集网盘</a>
-                        <a href="javascript:;" onclick="setType(6)" :class="{active: is_type==6}">合集网盘</a>
-                    </div>
-                </div>
-                {else /}
-                <h3 v-if="total_result>0">为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{{total_result}}&nbsp;</span>条
-                </h3>
-                <h3 v-else>为您找到【<span>{$keyword}</span>】相关资源<span data-local-total data-total="{$list.total_result}">&nbsp;{$list.total_result}&nbsp;</span>条<span class="localTypeTip" style="display:none;color:#909399;margin-left:8px;">（已筛选合集网盘，<a href="javascript:;" onclick="clearTypeFilter()" style="color:#2b5cff;">查看全部</a>）</span></h3>
+                {if condition="$config.is_quan != 1"}
+                <span data-local-total data-total="{$list.total_result}" style="display:none;"></span>
                 {/if}
 
                 <div class="box" v-show="currentSource === 0">
                     {if condition="$list.total_result>0"}
-                    {if condition="$config.is_quan == 1"}
-                    <div class="Qbtn">
-                        <div class="btn">
-                            <p v-if="total_result>0">
-                                为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{{total_result}}&nbsp;</span>条</p>
-                            <p v-else>为您找到【<span>{$keyword}</span>】相关资源<span data-local-total data-total="{$list.total_result}">&nbsp;{$list.total_result}&nbsp;</span>条<span class="localTypeTip" style="display:none;color:#909399;margin-left:8px;">（已筛选合集网盘，<a href="javascript:;" onclick="clearTypeFilter()" style="color:#2b5cff;">查看全部</a>）</span>
-                            </p>
+                    <?php
+                        $__locItems = isset($list['items']) && is_array($list['items']) ? $list['items'] : array();
+                        $__locCnt = count($__locItems);
+                        $__locSet = array();
+                        foreach ($__locItems as $__li) {
+                            $__locSet[(string)(isset($__li['is_type']) ? $__li['is_type'] : '0')] = 1;
+                        }
+                        $__locTypes = count($__locSet);
+                        $__locMs = isset($_SERVER['REQUEST_TIME_FLOAT']) ? (int)round((microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']) * 1000) : 0;
+                    ?>
+                    <div class="xy-stat xy-stat-local">
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"></rect></svg>
+                            <span class="xy-stat-lab">资源</span><b class="xy-stat-val"><?php echo $__locCnt; ?></b>
+                        </div>
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.6a2 2 0 0 1 2-2h3.6l1.9 2.4H18.5a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path></svg>
+                            <span class="xy-stat-lab">类型</span><b class="xy-stat-val"><?php echo $__locTypes; ?></b>
+                        </div>
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.6V12l2.9 1.9"></path></svg>
+                            <span class="xy-stat-lab">校验</span><b class="xy-stat-val" id="locChkVal">—</b>
+                        </div>
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.2" r="7.2"></circle><path d="M12 9.8v3.4l2.4 1.4"></path><path d="M9.6 3.2h4.8"></path></svg>
+                            <span class="xy-stat-lab">用时</span><b class="xy-stat-val xy-stat-time"><?php echo $__locMs; ?>ms</b>
                         </div>
                     </div>
+                    {if condition="$config.is_quan == 1"}
                     {/if}
                     <div class="list">
                         {foreach $list.items as $key=>$vo }
-                        <div class="item" data-cat="{$vo.source_category_id}" data-type="{$vo.is_type}">
-                            <a href="javascript:;" onclick="linkBtn(this)" data-index="{$key}" class="title">
-                                {$vo.name|raw}
-                            </a>
-                            <!-- <div class="type cate">分类：{$vo.category.name|default='其它'}</div> -->
-                            <div class="type time">{$vo.times}</div>
-                            <div class="type">
-                                {if condition="$vo.is_type==1"}
-                                <span>来源：阿里云盘</span>
-                                {elseif condition="$vo.is_type==2"/}
-                                <span>来源：百度网盘</span>
-                                {elseif condition="$vo.is_type==3"/}
-                                <span>来源：UC网盘</span>
-                                {elseif condition="$vo.is_type==4"/}
-                                <span>来源：迅雷网盘</span>
-                                {elseif condition="$vo.is_type==5"/}
-                                <span>来源：移动云盘</span>
-                                {elseif condition="$vo.is_type==6"/}
-                                <span>来源：合集网盘</span>
-                                {elseif condition="$vo.is_type==6"/}
-                                <span>来源：合集网盘</span>
-                                {else /}
-                                <span>来源：夸克网盘</span>
-                                {/if}
+                        <?php
+                            $__isMulti = false;
+                            if (!empty($vo['links'])) {
+                                $__lj = is_array($vo['links']) ? $vo['links'] : json_decode((string)$vo['links'], true);
+                                if (is_array($__lj) && count($__lj) > 1) { $__isMulti = true; }
+                            }
+                            if (!$__isMulti && !empty($vo['url'])) {
+                                $__allN = 0; $__panN = 0;
+                                foreach (preg_split('/\r\n|\r|\n/', (string)$vo['url']) as $__ln) {
+                                    if (preg_match('#https?://#i', $__ln)) {
+                                        $__allN++;
+                                        if (!function_exists('is_netdisk_link') || is_netdisk_link($__ln)) { $__panN++; }
+                                    }
+                                }
+                                if ($__panN > 1 || ($__panN === 0 && $__allN > 1)) { $__isMulti = true; }
+                            }
+                        ?>
+                        <div class="item xy-card" data-cat="{$vo.source_category_id}" data-type="{$vo.is_type}">
+                            <div class="xy-card-top">
+                                <div class="xy-card-title" onclick="linkBtn(this)" data-index="{$key}">{$vo.name|raw}</div>
+                            </div>
+                            <div class="xy-card-meta">
+                                <span class="xy-tag xy-tag-pan">{if condition="$vo.is_type==1"}阿里{elseif condition="$vo.is_type==2"/}百度{elseif condition="$vo.is_type==3"/}UC{elseif condition="$vo.is_type==4"/}迅雷{elseif condition="$vo.is_type==5"/}移动{elseif condition="$vo.is_type==6"/}合集{else /}夸克{/if}</span>
                                 {notempty name="vo.code"}
-                                <span>提取码：<span>{$vo.code}</span></span>
+                                <span class="xy-tag xy-tag-grey">提取码 {$vo.code}</span>
                                 {/notempty}
+                                {if condition="$__isMulti"}
+                                <span class="xy-tag" style="background:#ff5b8d;color:#fff;font-weight:600;">合集</span>
+                                {/if}
+                                <span class="xy-tag xy-tag-grey">{$vo.times}</span>
+                                <span class="xy-tag xy-tag-grey xy-lchk">未校验</span>
                             </div>
                             <div class="btns">
-                                <div class="btn"
-                                    @click.stop="copyText($event,'{$vo.title|trim}')" data-url="{$vo.url}" data-code="{$vo.code}"><i
-                                        class="iconfont icon-fenxiang1"></i>复制分享</div>
+                                <div class="btn" @click.stop="copyText($event,'{$vo.title|trim}')" data-url="{$vo.url}"
+                                    data-code="{$vo.code}"><i class="iconfont icon-fenxiang1"></i>复制分享</div>
                                 <a href="/d/{$vo.id}.html" class="btn"><i class="iconfont icon-fangwen"></i>查看详情</a>
                                 <a href="javascript:;" onclick="linkBtn(this)" data-index="{$key}" class="btn">
+                                    {if condition="$__isMulti"}
+                                    <span class="icon ji-icon"
+                                        style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;background:#ff5b8d;color:#fff;font-size:12px;font-weight:700;line-height:1;vertical-align:middle;margin-right:4px;">集</span>
+                                    {else /}
                                     <img src="__STATIC__/news/common/static/images/{$vo.is_type}.png" class="icon"
                                         alt="立即访问" onerror="this.style.display='none'" />
+                                    {/if}
                                     立即访问
                                 </a>
                             </div>
@@ -136,6 +543,9 @@
                         <p style="margin:0 0 12px;" id="localCatEmptyText">本页没有该分类的资源</p>
                         <a href="javascript:;" onclick="localShowAll()" style="color:#2b5cff;margin-right:18px;">查看全部</a>
                         <a href="javascript:;" onclick="switchSource(1)" style="color:#2b5cff;">去全网搜看看</a>
+                    </div>
+                    <div v-if="currentSource === 0" style="margin:12px 0 4px;text-align:center;color:#909399;font-size:13px;">
+                        没有需要的资源？<a href="javascript:;" onclick="xyGoAllWeb()" style="color:#2b5cff;">点击全网搜</a>
                     </div>
                     <div class="page">
                         {notempty name="list.total_result"}
@@ -154,59 +564,75 @@
                     {/if}
                     <el-empty v-if="currentSource === 0" style="margin-top: 10%;" :image-size="200" image="{$config.search_bg??''}"
                         description="{$config.search_tips|default='未找到，可换个关键词尝试哦~'}">
-                        {if condition="$config.is_quan == 1"}
-                        <div class="vtips" onclick="switchSource(1)">请尝试切换&nbsp;“<a
-                                href="javascript:;">全网搜</a>”&nbsp;获取资源</div>
-                        {/if}
                     </el-empty>
+                    <div v-if="currentSource === 0" style="text-align:center;color:#909399;font-size:13px;margin:-20px 0 40px;">
+                        本地库没有该资源，<a href="javascript:;" onclick="xyGoAllWeb()" style="color:#2b5cff;">点击全网搜</a>
+                    </div>
                     {/if}
                 </div>
 
                 <div class="Ebox" v-show="currentSource === 1">
-                    <div class="Qloading" v-if="QLoading && QList.length === 0" style="text-align:center;padding:30px 12px 18px;">
+                    <div class="Qloading" v-if="(QLoading || QSearching) && QList.length === 0" style="text-align:center;padding:30px 12px 18px;">
                         <div class="loader"></div>
                         <p style="margin:0 0 6px;font-size:15px;color:#333;font-weight:600;">正在全网搜索…</p>
                         <p style="margin:0;font-size:13px;color:#999;">首次搜索约需 5~10 秒，请稍候，不要关闭页面</p>
                     </div>
-                    <div v-if="!QLoading && QList.length === 0" style="text-align:center;padding:16px 0 36px;color:#999;font-size:13px;">
-                        <p v-if="freqNotice" style="margin:0 0 6px;color:#e6a23c;font-weight:600;">搜索过于频繁，搜索引擎已临时限流</p>
-                        <p v-if="freqNotice" style="margin:0;">
-                            <span v-if="freqLeft > 0">请在 <b style="color:#e6a23c;">{{ freqLeft }}</b> 秒后再试</span>
-                            <span v-else>现在可以重试：<a href="javascript:;" onclick="retryNow()" style="color:#2b5cff;text-decoration:underline;">立即重试</a></span>
-                        </p>
-                        <p v-else style="margin:0;">该网盘暂无结果</p>
-                    </div>
-                    <div class="Qbtn" v-if="!QLoading && QList.length > 0">
-                        <div class="btn">
-                            <p>为您找到【<span>{$keyword}</span>】相关资源<span>&nbsp;{{QList.length}}&nbsp;</span>条</p>
+                    <div class="xy-stat" v-if="QList.length > 0">
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"></rect></svg>
+                            <span class="xy-stat-lab">资源</span><b class="xy-stat-val">{{ QList.length }}</b>
+                        </div>
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.6a2 2 0 0 1 2-2h3.6l1.9 2.4H18.5a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path></svg>
+                            <span class="xy-stat-lab">类型</span><b class="xy-stat-val">{{ QTypeCount }}</b>
+                        </div>
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.6V12l2.9 1.9"></path></svg>
+                            <span class="xy-stat-lab">校验</span><b class="xy-stat-val">{{ chkTotal > 0 ? (chkDone >= chkTotal ? chkTotal : chkDone + '/' + chkTotal) : (QSearching ? '搜索中' : '—') }}</b>
+                        </div>
+                        <div class="xy-stat-item">
+                            <svg class="xy-stat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.2" r="7.2"></circle><path d="M12 9.8v3.4l2.4 1.4"></path><path d="M9.6 3.2h4.8"></path></svg>
+                            <span class="xy-stat-lab">用时</span><b class="xy-stat-val xy-stat-time">{{ QCostMs > 0 ? QCostMs + 'ms' : '' }}</b>
                         </div>
                     </div>
                     <div class="list">
-                        <div class="item" v-for="(item,index) in QList" :key="index">
-                            <a href="javascript:;" onclick="getUrlBtn(this)" :data-index="index" class="title">
-                                {{item.title}}
-                            </a>
-                            <div class="type">
-                                <span v-if="item.is_type==1">来源：阿里云盘</span>
-                                <span v-else-if="item.is_type==2">来源：百度网盘</span>
-                                <span v-else-if="item.is_type==3">来源：UC网盘</span>
-                                <span v-else-if="item.is_type==4">来源：迅雷网盘</span>
-                                <span v-else-if="item.is_type==5">来源：移动云盘</span>
-                                <span v-else-if="item.is_type==6">来源：合集网盘</span>
-                                <span v-else-if="item.is_type==6">来源：合集网盘</span>
-                                <span v-else-if="item.is_type==9">来源：{{ item.ttype || '其他网盘' }}</span>
-                                <span v-else>来源：夸克网盘</span>
-                            <span v-if="item.check === 'ok'" style="color:#e60000;display:inline;margin-right:0;margin-left:0;"> · 有效</span>
-                            <span v-else-if="item.check === 'bad'" style="color:#bbb;display:inline;margin-right:0;margin-left:0;"> · 无效</span>
-                            <span v-else-if="item.check === 'unknown' || item.check === 'uncertain'" style="color:#bbb;display:inline;margin-right:0;margin-left:0;"> · 未校验</span>
-                            <span v-else-if="QLoading" style="color:#bbb;display:inline;margin-right:0;margin-left:0;"> · 加载中</span>
+                        <div class="xy-card" v-for="(item,index) in QList" :key="index">
+                            <div class="xy-card-top">
+                                <div class="xy-card-title" onclick="getUrlBtn(this)" :data-index="index">{{ item.title }}</div>
                             </div>
-                            <div class="btns2" onclick="getUrlBtn(this)" :data-index="index">
-                                获取资源
+                            <div class="xy-card-meta">
+                                <template v-if="item.links && item.links.length > 1">
+                                    <span class="xy-tag xy-tag-pan" v-for="(lk, li) in item.links" :key="'lk' + li">{{ lk.label || xyPanName(lk.type) }}</span>
+                                </template>
+                                <span class="xy-tag xy-tag-pan" v-else>
+                                    <template v-if="item.is_type==1">阿里</template>
+                                    <template v-else-if="item.is_type==2">百度</template>
+                                    <template v-else-if="item.is_type==3">UC</template>
+                                    <template v-else-if="item.is_type==4">迅雷</template>
+                                    <template v-else-if="item.is_type==5">移动</template>
+                                    <template v-else-if="item.is_type==6">合集</template>
+                                    <template v-else-if="item.is_type==9">{{ item.ttype || '其他' }}</template>
+                                    <template v-else>夸克</template>
+                                </span>
+                                <span v-if="item.src" class="xy-tag xy-src" :class="String(item.src||'').indexOf('yx:')===0 ? 'xy-src-doc' : (item.srcTop ? 'xy-src-top' : 'xy-src-normal')">{{ shortSrc(item.src) }}</span>
+                                <span v-if="item.check === 'ok'" class="xy-tag xy-tag-valid">✓ 有效</span>
+                                <span v-else-if="item.check === 'bad'" class="xy-tag xy-tag-invalid">✕ 无效</span>
+                                <span v-else-if="item.check === 'unknown' || item.check === 'uncertain'" class="xy-tag xy-tag-grey">未校验</span>
+                                <span v-else-if="QLoading" class="xy-tag xy-tag-grey">校验中</span>
+                                <span v-else-if="chkBusy" class="xy-tag xy-tag-grey">待校验</span>
+                                <span v-else class="xy-tag xy-tag-grey">未校验</span>
+                                <span v-if="item.date" class="xy-tag xy-tag-grey">{{ fmtDate(item.date) }}</span>
+                                <span v-if="item.size">💾 {{ item.size }}</span>
+                                <button type="button" class="xy-card-btn" onclick="getUrlBtn(this)" :data-index="index"><img
+                                        class="xy-card-btn-ico"
+                                        :src="'__STATIC__/news/common/static/images/' + (item.is_type || 0) + '.png'"
+                                        alt="" onerror="this.style.display='none'" />获取资源</button>
                             </div>
                         </div>
                     </div>
-
+                    <div v-if="badTipN > 0" style="margin:14px 0 6px;padding:8px 12px;background:#f7f7f7;border-radius:6px;color:#909399;font-size:13px;text-align:center;">
+                        已隐藏 {{ badTipN }} 条无效资源
+                    </div>
                     <block v-if="!QLoading && QList.length==0 && currentSource === 0">
                         {if condition="$blocked == 1"}
                         <div style="padding-top: 16px;">
@@ -217,10 +643,6 @@
                         {/if}
                         <el-empty style="margin-top: 10%;" :image-size="200" image="{$config.search_bg??''}"
                             description="{$config.search_tips|default='未找到，可换个关键词尝试哦~'}">
-                            {if condition="$config.is_quan == 1"}
-                            <div class="vtips" onclick="switchSource(0)">请尝试切换&nbsp;“<a
-                                    href="javascript:;">本地搜</a>”&nbsp;获取资源</div>
-                            {/if}
                         </el-empty>
                     </block>
                 </div>
@@ -252,6 +674,8 @@
     </div>
     {include file="news/common/footer"}
     <script type="text/javascript" charset="utf-8">
+        window.__transferAvg = {$transferAvg|default=3};
+        window.__transferOn = {$transfer_on|default=1}; // 0 = 后台两个转存开关都关了：点「获取资源」直接显示原始链接
         app.rankList = JSON.parse('<?php echo addslashes(json_encode($rankList, JSON_UNESCAPED_UNICODE)); ?>');
         for (const item of app.rankList) {
             axios.get('/api/tool/ranking', {
@@ -261,11 +685,15 @@
             })
         }
 
+        window.__xyLocalItems = (function () {
+            try {
+                var __s = '<?php echo addslashes(json_encode($list["items"], JSON_UNESCAPED_UNICODE)); ?>';
+                return JSON.parse(__s.replace(/[\x00-\x1F\x7F]/g, ''));
+            } catch (e) { return []; }
+        })();
         function linkBtn(element) {
             const index = element.getAttribute('data-index');
-            var jsonData = '<?php echo addslashes(json_encode($list["items"], JSON_UNESCAPED_UNICODE)); ?>';
-            jsonData = jsonData.replace(/[\x00-\x1F\x7F]/g, '');
-            var list = JSON.parse(jsonData);
+            var list = window.__xyLocalItems || [];
             const item = list[index];
             // 合集（一条资源含多个网盘链接）：弹窗展示，不跳转
             var __lks = parseLinks(item);
@@ -304,12 +732,28 @@
         function isPureUrl(u) {
             return /^https?:\/\/[^\s]+$/.test(String(u || '').trim());
         }
+        function parseLinksFromText(text) {
+            var arr = [];
+            String(text || '').split(/\r?\n/).forEach(function (line) {
+                var m = line.match(/https?:\/\/[^\s<>"']+/i);
+                if (!m) return;
+                var u = m[0].replace(/[)，。；;]+$/, '');
+                var lm = line.match(/【([^】]+)】/);
+                var cm = line.match(/提取码\s*[:：]?\s*([A-Za-z0-9]{4,8})/);
+                var pm = u.match(/[?&]pwd=([A-Za-z0-9]+)/i);
+                arr.push({ label: lm ? lm[1] : '', url: u, code: cm ? cm[1] : (pm ? pm[1] : '') });
+            });
+            return arr;
+        }
         function parseLinks(item) {
             var l = item ? item.links : null;
-            if (!l) { return null; }
             if (typeof l === 'string') {
-                try { l = JSON.parse(l); } catch (e) { return null; }
+                try { l = JSON.parse(l); } catch (e) { l = null; }
             }
+            if (Array.isArray(l) && l.length > 1) { return l; }
+            // links 缺失或只有一条时，从 url 的多行文本解析兜底
+            var fromText = parseLinksFromText(item ? item.url : '');
+            if (fromText.length > 1) { return fromText; }
             return Array.isArray(l) ? l : null;
         }
         function withPwd(url, code) {
@@ -329,13 +773,199 @@
             document.body.removeChild(a);
         }
 
+        function startBusyCountdown(el, baseText, from) {
+            var left = 0;
+            var __avg = Math.max(3, Math.round(window.__transferAvg || 3));
+            baseText = baseText || '\u83b7\u53d6\u4e2d\u2026';
+            // 按钮只有 100px 宽，收窄字号并禁止换行，秒数单独显示，避免文字溢出被裁
+            el.style.whiteSpace = 'nowrap';
+            el.style.overflow = 'hidden';
+            el.style.fontSize = '13px';
+            var paint = function () {
+                // 正计时：转存要串行打十几个代理请求，20~30s 很正常，看着秒数在走就不会以为卡死
+    var t = '获取中 ' + left + 's'; // 前台永远不出现“转存”字样
+                el.innerHTML = t;
+            };
+            paint();
+            var timer = setInterval(function () { left++; paint(); }, 1000);
+            return function () { clearInterval(timer); };
+        }
+
+        // 判为无效：写缓存 + 本地排序（无效沉底），不再跳转原分享页
+        function markBad(item) {
+            if (!item) return
+            try { app.$set(item, 'check', 'bad') } catch (e) { try { item.check = 'bad' } catch (e2) { } }
+            try {
+                var k = chkKeyOf(item)
+                if (k) { __chkPut(k, 'bad'); __chkFlush() }
+            } catch (e) { }
+            try {
+                if (allStore.kw === app.keyword) {
+                    allStore.list.forEach(function (x) {
+                        if (x && chkKeyOf(x) === chkKeyOf(item)) {
+                            try { app.$set(x, 'check', 'bad') } catch (e) { x.check = 'bad' }
+                        }
+                    })
+                }
+                // 失效不置底：保持原位，只把角标改成「✕ 无效」（下次搜索才会被隐藏）
+            } catch (e) { }
+            try { saveQ() } catch (e) { }
+        }
+        // 悬浮短提示（1 秒），用于转存失败时把后端给的原因显示出来
+        function toastShort(msg, type) {
+            msg = String(msg == null ? '' : msg).replace(/^\s+|\s+$/g, '');
+            if (!msg) { msg = '获取失败，请稍后重试'; }
+            if (msg.length > 60) { msg = msg.slice(0, 60) + '…'; }
+            type = type || 'error';
+            try {
+                if (window.ElementPlus && ElementPlus.ElMessage) {
+                    ElementPlus.ElMessage({ message: msg, type: type, plain: true, duration: 1000 });
+                    return;
+                }
+            } catch (e) { }
+            try { showMessage(msg, type); } catch (e) { }
+        }
+        // ===== 云影阁风格成功弹窗：自动复制分享链接 + 链接/提取码 + 复制/查看/打开网页版/关闭 =====
+        function xyFullText(it) {
+            if (!it) return '';
+            if (it.linksList && it.linksList.length) {
+                return it.linksList.map(function (l) {
+                    var lc = l.code || '';
+                    return lc ? (l.url + ' 提取码:' + lc) : l.url;
+                }).join('\n');
+            }
+            var u = it.showUrl || it.url || '';
+            var c = it.xcode || it.code || '';
+            return c ? (u + ' 提取码:' + c) : u;
+        }
+        function xyCopyPlain(text) {
+            text = String(text || '');
+            if (!text) return Promise.resolve(false);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return xyCopyFallback(text); });
+            }
+            return Promise.resolve(xyCopyFallback(text));
+        }
+        function xyCopyFallback(text) {
+            try {
+                var ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+                document.body.appendChild(ta); ta.select();
+                var ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return ok;
+            } catch (e) { return false; }
+        }
+        function xyShowSuccess(item) {
+            var it = {};
+            for (var k in item) { if (Object.prototype.hasOwnProperty.call(item, k)) it[k] = item[k]; }
+            if (item.code && !it.xcode) { it.xcode = item.code; }
+            if (!it.showUrl && item.url && !(it.linksList && it.linksList.length)) { it.showUrl = item.url; }
+            it.message = '';
+            var __m = (it.linksList && it.linksList.length) ? it.linksList[0] : null;
+            it.is_type = it.is_type != null ? it.is_type : (__m && __m.type != null ? __m.type : '');
+            var __magU = String((it.showUrl || it.url || ((it.linksList && it.linksList.length && it.linksList[0]) ? it.linksList[0].url : '')) || '');
+            if (/^magnet:/i.test(__magU)) {
+                it.xyTip = '已复制磁力链接，粘贴到下载工具即可';
+            } else if (!it.xyTip) {
+                it.xyTip = (window.innerWidth <= 768 || /Mobile/i.test(navigator.userAgent || '')) ? '已复制分享链接，请手动打开网盘保存' : '已复制分享链接，粘贴到网盘即可保存';
+            }
+            app.dialogLoading = false;
+            app.dialogItem = it;
+            setTimeout(xyRenderQr, 0);
+            app.dialogUrl = true;
+            try { xyCopyPlain(xyFullText(it)); } catch (e) { }
+        }
+        window.xyCopyAgain = function () {
+            var text = xyFullText(app.dialogItem);
+            xyCopyPlain(text).then(function (ok) {
+                try { toastShort(ok ? '已复制分享链接' : '复制失败，请长按链接手动复制', ok ? 'success' : 'error'); } catch (e) { }
+            });
+        };
+        window.xyOpenResource = function () {
+            try { sessionStorage.setItem('qback1', '1'); sessionStorage.setItem('qsource', (app.currentSource == 1) ? '1' : '0'); sessionStorage.setItem('qtype', String(app.is_type)) } catch (e) { }
+            var it = app.dialogItem || {};
+            var u = it.showUrl || it.url || (it.linksList && it.linksList[0] && it.linksList[0].url) || '';
+            if (!u) return;
+            // 磁力 / 电驴 / 迅雷专用链：浏览器直接跳会失败，改成复制给下载工具
+            if (/^(magnet|ed2k|thunder):/i.test(u)) {
+                try {
+                    xyCopyPlain(u).then(function (ok) {
+                        toastShort(ok ? '已复制磁力链接，粘贴到下载工具即可' : '复制失败，请长按复制', ok ? 'success' : 'error');
+                    });
+                } catch (e) { }
+                return;
+            }
+            // 原窗口打开：返回一次就回到搜索页，并按缓存还原点击前的列表
+            location.href = u;
+        };
+        function xyRenderQr() {
+            var data = '';
+            if (app.dialogItem && app.dialogItem.showUrl) data = app.dialogItem.showUrl;
+            else if (app.dialogItem && app.dialogItem.linksList && app.dialogItem.linksList.length) data = app.dialogItem.linksList[0].url || '';
+            if (!data || window.innerWidth <= 768) return;
+            setTimeout(function () {
+                var box = document.getElementById('qrcode');
+                if (!box || typeof qrcanvas === 'undefined') return;
+                box.innerHTML = '';
+                try { box.appendChild(qrcanvas.qrcanvas({ data: data, size: 120 })); } catch (e) {}
+            }, 200);
+        }
+        window.xyCloseDialog = function () { try { app.dialogUrl = false; } catch (e) { } };
+
         function getUrlBtn(element) {
+            try { sessionStorage.setItem('qback1', '1'); sessionStorage.setItem('qsource', (app.currentSource == 1) ? '1' : '0'); sessionStorage.setItem('qtype', String(app.is_type)) } catch (e) { }
             const index = element.getAttribute('data-index');
             const item = app.QList[index];
             if (!item) return;
 
+            // 后台没开转存：不调接口、不判无效，直接弹出云影阁风格「获取成功」弹窗并自动复制原始分享链接
+            if (window.__transferOn === 0) {
+                var __tlks = parseLinks(item);
+                var __tit = {};
+                for (var __tk in item) { __tit[__tk] = item[__tk]; }
+                if (__tlks && __tlks.length > 1) {
+                    __tit.linksList = __tlks;
+                    __tit.showUrl = '';
+                    xyShowSuccess(__tit);
+                } else if (item.url) {
+                    __tit.showUrl = item.url;
+                    __tit.xcode = item.code || '';
+                    xyShowSuccess(__tit);
+                } else {
+                    showMessage('暂时无法获取，请稍后重试', 'error');
+                }
+                // 后台校验这条链接：失效就把卡片改成「无效」
+                try {
+                    var __vurl = (item.url || '').split('|')[0];
+                    if (__vurl && /^https?:\/\//i.test(__vurl) && item.check !== 'bad') {
+                        var __rq = xyPostJSON('/api/other/link_check', { items: [{ k: 'x', url: __vurl }] }, 15000);
+                        if (__rq && typeof __rq.then === 'function') {
+                            __rq.then(function (res) {
+                                var __d = (res && res.data && res.data.data) || {};
+                                var st = __d['x'];
+                                if (!st) { var __ks = Object.keys(__d); if (__ks.length) { st = __d[__ks[0]] } }
+                                if (st === 'bad') {
+                                    markBad(item);
+                                    toastShort('该资源链接已失效');
+                                } else if (st === 'ok') {
+                                    try { app.$set(item, 'check', 'ok') } catch (e) { item.check = 'ok' }
+                                    try { __chkPut(chkKeyOf(item), 'ok'); __chkFlush() } catch (e) { }
+                                }
+                            }).catch(function () { });
+                        }
+                    }
+                } catch (e) { }
+                return;
+            }
+
             if (item.check === 'bad') {
-                showMessage('暂时无法获取，请稍后重试', 'error');
+                // 曾判失效也照样把原始链接给出去，用户自己点开确认
+                item.showUrl = item.url || '';
+                item.xcode = item.code || '';
+                app.dialogUrl = true;
+                showUrlFun(item);
+                try { toastShort('该链接此前被标记失效，可直接打开确认', 'warning') } catch (e) { }
                 return;
             }
 
@@ -367,42 +997,73 @@
                 return;
             }
 
-            if (item.url && item.url.startsWith('http') && isPureUrl(item.url)) {
-                window.location.href = item.url;
-                return;
-            }
+            var __plainUrl = (item.url && item.url.startsWith('http') && isPureUrl(item.url)) ? item.url : '';
 
-            if (item.id) {
+            if (item.id || __plainUrl) {
                 if (element.dataset.busy === '1') return
                 element.dataset.busy = '1'
                 var oldHtml = element.innerHTML
-                element.innerHTML = '\u83b7\u53d6\u4e2d\u2026'
+                var __stopCd = startBusyCountdown(element)
                 element.style.opacity = '0.7'
                 var __done = function () {
+                    __stopCd()
                     element.dataset.busy = '0'
                     element.innerHTML = oldHtml
                     element.style.opacity = ''
                 }
+                var __ldIt = {}; for (var __ldK in item) { if (Object.prototype.hasOwnProperty.call(item, __ldK)) __ldIt[__ldK] = item[__ldK]; }
+                __ldIt.linksList = []; __ldIt.showUrl = ''; __ldIt.message = '';
+                app.dialogItem = __ldIt;
+                app.dialogUrl = true;
                 app.dialogLoading = true;
                 axios.post('/api/other/save_url', {
-                    id: item.id,
+                    id: item.id || '',
                     url: encodeURIComponent(item.url || ''),
-                    title: item.title
+                    title: item.title,
+                    kw: app.keyword || ''
                 }, { timeout: 60000 }).then(res => {
                     app.dialogLoading = false;
-                    if (res.data.code == 200) {
-                        item.url = res.data.data.url
+                    if (res.data.code == 200 && res.data.data && res.data.data.url) {
+                        if (res.data.data.avg) window.__transferAvg = res.data.data.avg
                         item.check = 'ok'
+                        __chkPut(chkKeyOf(item), 'ok')
+                        __chkFlush()
+                        item.url = res.data.data.url
                         saveQ()
-                        window.location.href = res.data.data.url
-                    } else {
-                        item.check = 'bad'
                         __done()
-                        showMessage('暂时无法获取，请稍后重试', 'error')
+                        var __okIt = {};
+                        for (var __okK in item) { if (Object.prototype.hasOwnProperty.call(item, __okK)) __okIt[__okK] = item[__okK]; }
+                        __okIt.showUrl = res.data.data.url;
+                        __okIt.xcode = '';
+                        xyShowSuccess(__okIt);
+                    } else {
+                        __done()
+                        var __msg = (res.data && res.data.message) ? String(res.data.message).replace(/转存/g, '获取') : '';
+                        // 只有网盘明确说链接失效才判无效；容量满/限流/未知错误一律回退原始分享链接
+                        if (/失效|不存在|已取消|已删除|违规|过期|无权/.test(__msg)) {
+                            markBad(item)
+                            toastShort(__msg || '该资源链接已失效')
+                        } else {
+                            var __fb = {};
+                            for (var __fk in item) { if (Object.prototype.hasOwnProperty.call(item, __fk)) __fb[__fk] = item[__fk]; }
+                            __fb.showUrl = item.url || '';
+                            __fb.xcode = item.code || '';
+                            xyShowSuccess(__fb);
+                            try { toastShort(__msg || '获取失败，已给出原始链接', 'warning') } catch (e) { }
+                        }
                     }
                 }).catch(err => {
                     app.dialogLoading = false
                     __done()
+                    // 超时 / 网络错误不判失效：直接把原始分享链接显示出来，用户自己点开看
+                    var __em = err && err.response && err.response.data && err.response.data.message ? String(err.response.data.message).replace(/转存/g, '获取') : ''
+                    if (!__em && err && err.code === 'ECONNABORTED') { __em = '获取超时' }
+                    var __fb2 = {};
+                    for (var __f2k in item) { if (Object.prototype.hasOwnProperty.call(item, __f2k)) __fb2[__f2k] = item[__f2k]; }
+                    __fb2.showUrl = item.url || '';
+                    __fb2.xcode = item.code || '';
+                    xyShowSuccess(__fb2);
+                    try { toastShort((__em || '获取失败') + '，已给出原始链接', 'warning') } catch (e) { }
                 })
             } else {
                 showMessage('暂时无法获取，请稍后重试', 'error')
@@ -410,23 +1071,15 @@
         }
 
         function showUrlFun(item) {
-            app.dialogItem = item
-            if (item.showUrl) {
-                var canvas = qrcanvas.qrcanvas({
-                    data: item.showUrl,
-                    size: 120
-                });
-                setTimeout(() => {
-                    document.getElementById('qrcode').appendChild(canvas);
-                }, 200);
-            }
+            xyShowSuccess(item);
         }
 
         let fullFetchTimer = null
         function fetchFullResults() {
             if (fullFetchTimer) clearTimeout(fullFetchTimer)
             fullFetchTimer = setTimeout(function () {
-                const params = new URLSearchParams({ title: app.keyword, is_type: app.is_type })
+                // 固定规则：补全结果也永远按「全部」拉，选了什么网盘分类只是本地筛
+                const params = new URLSearchParams({ title: app.keyword, is_type: '-1' })
                 axios.get('/api/other/search_full?' + params.toString()).then(res => {
                     if (!res.data || res.data.code != 200 || !Array.isArray(res.data.data)) return
                     const seen = {}
@@ -435,8 +1088,12 @@
                         const k = it.id || it.title
                         if (!k || seen[k]) return
                         seen[k] = 1
-                        app.QList.push(it)
+                        if (allStore.kw === app.keyword) { allStore.list.push(it) }
+                        if (String(app.is_type) !== '-1' && !xyHasType(it, app.is_type)) { return }
+                        xyInsertItem(it)
                     })
+                    try { xySortOk() } catch (e) { }
+                    try { checkLinksNow() } catch (e) { }
                 }).catch(function () { })
             }, 1200)
         }
@@ -444,14 +1101,432 @@
         function qKey() { return 'qres:' + app.keyword + ':' + app.is_type }
         function saveQ() {
             try {
-                sessionStorage.setItem(qKey(), JSON.stringify({ t: Date.now(), list: app.QList }))
+                // 缓存一律保存「完整结果」（allStore），不能存当前网盘筛选后的 app.QList：
+                // 否则停在某个网盘（如百度）时点链接返回，缓存里只剩百度，其他网盘结果全没了
+                var __fullSave = app.QList
+                try {
+                    if (allStore && allStore.kw === app.keyword && allStore.list && allStore.list.length) { __fullSave = allStore.list }
+                } catch (e) { }
+                sessionStorage.setItem(qKey(), JSON.stringify({ t: Date.now(), list: __fullSave }))
             } catch (e) { }
         }
+        // 流式期间每条结果都存一次会序列化整个列表（200 条 = 200 次），把主线程占满，
+        // 点击和渲染就发卡。这里改成最多 700ms 落一次盘，结束时再强制写一次。
+        var __qSaveTimer = null;
+        function saveQSoon() {
+            if (__qSaveTimer) return;
+            __qSaveTimer = setTimeout(function () { __qSaveTimer = null; saveQ(); }, 700);
+        }
+        function saveQNow() {
+            if (__qSaveTimer) { clearTimeout(__qSaveTimer); __qSaveTimer = null; }
+            saveQ();
+        }
+        // 结果缓存同理：整表 slice() 也是 O(n)，跟着节流
+        var __qCacheTimer = null;
+        function qCacheSoon() {
+            if (__qCacheTimer) return;
+            __qCacheTimer = setTimeout(function () {
+                __qCacheTimer = null;
+                try { qCache[app.keyword + ':' + app.is_type] = { t: Date.now(), list: app.QList.slice() } } catch (e) { }
+            }, 700);
+        }
+
+        // ===== 链接测活：搜索完成后对全部链接批量检测，显示 有效 / 无效 =====
+        // 状态用「链接→状态」的全局表保存，重新渲染、切分类、返回页面都不会丢
+        var __chkRes = {}      // url(或 #id) -> ok|bad|unknown
+        var __chkT = {}        // badcap: url -> 判定时间戳，用于超过 800 条时淘汰最早
+        var __qChkBusy = false
+        var __qChkSent = {}    // 已发过检测的 key，避免重复请求
+        // 检测结果落 localStorage：刷新、从「获取资源」返回、重新搜索同一链接都直接带出有效/无效
+        var __CHK_LS = 'qchk:v1'
+        var __CHK_TTL = 24 * 60 * 60 * 1000
+        var __chkDirty = false
+        function __chkLoad() {
+            try {
+                var raw = localStorage.getItem(__CHK_LS)
+                if (!raw) return
+                var o = JSON.parse(raw) || {}
+                var now = Date.now()
+                for (var k in o) {
+                    if (!o.hasOwnProperty(k)) continue
+                    var v = o[k]
+                    // localStorage 只保留 bad（24h）；ok 不落盘，每次搜索/刷新都重新检测
+                    if (!v || v.s !== 'bad' || !v.t || now - v.t > __CHK_TTL) continue
+                    __chkRes[k] = v.s
+                    __chkT[k] = v.t
+                    __qChkSent[k] = 1
+                }
+            } catch (e) { }
+        }
+        function __chkFlush() {
+            if (!__chkDirty) return
+            __chkDirty = false
+            try {
+                // badcap: 最多存 800 条 bad；超过时淘汰最早记录的，而不是停止新增
+                var arr = []
+                for (var k in __chkRes) {
+                    if (!__chkRes.hasOwnProperty(k)) continue
+                    if (__chkRes[k] !== 'bad') continue
+                    arr.push([k, __chkT[k] || Date.now()])
+                }
+                arr.sort(function (a, b) { return b[1] - a[1] })
+                var o = {}
+                for (var i = 0; i < arr.length && i < 800; i++) {
+                    o[arr[i][0]] = { s: 'bad', t: arr[i][1] }
+                }
+                localStorage.setItem(__CHK_LS, JSON.stringify(o))
+            } catch (e) { }
+        }
+        function __chkPut(k, st) {
+            if (!k || !st) return
+            __chkRes[k] = st
+            if (st === 'bad') { __chkT[k] = Date.now() } else { delete __chkT[k] }
+            __qChkSent[k] = 1
+            __chkDirty = true
+        }
+        __chkLoad()
+        setInterval(__chkFlush, 1500)
+        try { window.addEventListener('pagehide', __chkFlush); window.addEventListener('beforeunload', __chkFlush) } catch (e) { }
+        document.addEventListener('visibilitychange', function () { try { if (document.visibilityState === 'hidden') __chkFlush() } catch (e) { } })
+        // 离开本页前记住滚动位置；点外链（获取资源跳网盘、打开网页版等）时打标记，回来时原样还原、不重新搜索
+        function __xyScrollBox() {
+            var el = document.querySelector('#app > .listBox > .left > .Ebox') ||
+                document.querySelector('#app > .listBox > .left > .box') ||
+                document.querySelector('#app > .listBox');
+            return (el && el.scrollHeight > el.clientHeight + 2) ? el : null
+        }
+        function __xyScrollSave() {
+            try {
+                var el = __xyScrollBox()
+                var y = el ? el.scrollTop : (window.scrollY || 0)
+                sessionStorage.setItem('qscroll:' + (app.keyword || ''), String(y || 0))
+            } catch (e) { }
+            // 点链接离开前锁定当前的搜索源和网盘类型，返回时必须原样恢复
+            try { sessionStorage.setItem('qsource', (app.currentSource == 1) ? '1' : '0'); sessionStorage.setItem('qtype', String(app.is_type)) } catch (e) { }
+        }
+        try { window.addEventListener('pagehide', __xyScrollSave); window.addEventListener('beforeunload', __xyScrollSave) } catch (e) { }
+        // 移动端：标题栏 + 搜索框钉在页面顶部（两者紧贴成一块），只有下面列表滚动
+        function __xyTopGap() {
+            try {
+                var hd = document.querySelector('#app > .headerBox')
+                if (!hd) return
+                var sb = document.querySelector('#app > .searchBox.searchList')
+                var lb = document.querySelector('#app > .listBox')
+                var bg = hd.querySelector('.bg')
+                if (window.innerWidth > 768) {
+                    if (sb) { ['position', 'top', 'left', 'right', 'z-index', 'background', 'margin', 'padding-top', 'margin-top', 'padding-left', 'padding-right', 'height', 'max-height', 'overflow'].forEach(function (k) { sb.style.removeProperty(k) }) }
+                    if (hd) { ['position', 'top', 'left', 'right', 'z-index'].forEach(function (k) { hd.style.removeProperty(k) }) }
+                    if (bg) bg.style.removeProperty('height')
+                    if (lb) lb.style.removeProperty('padding-top')
+                    var sr0 = sb && sb.querySelector('.search')
+                    if (sr0) sr0.style.removeProperty('margin-top')
+                    return
+                }
+                // 移动端：标题栏 + 搜索框放在正常文档流最上方，只有下面的列表滚动。
+                // 这里只清掉历史遗留的内联样式，定位/白底/间距全部由第二个 style 块的 @media 接管，
+                // 这样元素重绘后样式不会丢失，也就不会出现整页上下跳。
+                var __xyKs = ['position', 'top', 'left', 'right', 'z-index', 'background', 'margin', 'padding', 'height', 'max-height', 'overflow']
+                __xyKs.forEach(function (k) { hd.style.removeProperty(k) })
+                if (bg) bg.style.removeProperty('height')
+                if (!sb) return
+                __xyKs.forEach(function (k) { sb.style.removeProperty(k) })
+                var srin = sb.querySelector('.search')
+                if (srin) srin.style.removeProperty('margin-top')
+                if (lb) lb.style.setProperty('padding-top', '0px', 'important')
+                if (0) lb.style.setProperty('padding-top', (hd.offsetHeight + sb.offsetHeight) + 'px', 'important')
+            } catch (e) { }
+        }
+        __xyTopGap()
+        try {
+            window.addEventListener('resize', __xyTopGap)
+            setTimeout(__xyTopGap, 300)
+            setTimeout(__xyTopGap, 1200)
+            setTimeout(__xyTopGap, 2500)
+        } catch (e) { }
+        document.addEventListener('click', function (ev) {
+            try {
+                var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+                if (a) {
+                    var h = a.getAttribute('href') || '';
+                    if (/^https?:\/\//i.test(h)) { sessionStorage.setItem('qback1', '1'); try { sessionStorage.setItem('qsource', (app.currentSource == 1) ? '1' : '0'); sessionStorage.setItem('qtype', String(app.is_type)) } catch (e) { } }
+                }
+            } catch (e) { }
+        }, true);
+        function chkKeyOf(it) {
+            if (!it) return ''
+            if (it.url) return String(it.url)
+            return it.id ? ('#' + it.id) : ''
+        }
+        // 云影阁式有序插入：新结果按优先级即时插入列表正确位置，而不是无脑追加
+        // 优先级元组：[有效置顶, 标题命中关键词位置(越靠前越好), 高清加分]
+        // 在线文档 doc 插件结果（来源以 yx: 开头）：流式插入永远排最前面，有效无效都一样
+        function xyIsDoc(it) {
+            try { return String((it && it.src) || '').indexOf('yx:') === 0; } catch (e) { return false; }
+        }
+        function xyScore(it) {
+            try {
+                var kw = (app.keyword || '').trim();
+                var t = (it && it.title || '');
+                var p0 = xyIsDoc(it) ? 0 : 1; // doc 插件永远插在最前面
+                var p1 = (it && it.check === 'ok') ? 0 : 1;
+                var p2 = 3;
+                if (kw && t) {
+                    var i = t.indexOf(kw);
+                    if (i === 0) p2 = 0; else if (i > 0) p2 = 1;
+                }
+                var p3 = /4K|高清|高码|杜比|蓝光|1080|2160/i.test(t) ? 0 : 1;
+                return [p0, p1, p2, p3];
+            } catch (e) { return [1, 1, 3, 1]; }
+        }
+        function xyCmp(a, b) {
+            for (var i = 0; i < a.length; i++) {
+                if (a[i] !== b[i]) return a[i] - b[i];
+            }
+            return 0;
+        }
+        function xyInsertItem(it) {
+            try { if (it && !it.code && it.url) { var __m = String(it.url).match(/[?&]pwd=([^&\s]+)/); if (__m) it.code = __m[1]; } } catch (e) { }
+            var arr = app.QList;
+            var s = xyScore(it);
+            var pos = arr.length;
+            for (var i = 0; i < arr.length; i++) {
+                if (xyCmp(s, xyScore(arr[i])) < 0) { pos = i; break; }
+            }
+            if (pos >= arr.length) arr.push(it); else arr.splice(pos, 0, it);
+        }
+        // 测完有效的结果排到最前面（稳定排序，其余顺序不变）
+        function xySortOk() {
+            try {
+                var arr = app.QList;
+                if (!arr || !arr.length) return;
+                var docs = [], ok = [], other = [];
+                for (var i = 0; i < arr.length; i++) {
+                    var x = arr[i];
+                    if (xyIsDoc(x)) docs.push(x);            // doc 插件结果永远置顶（有效无效都不动）
+                    else if (x && x.check === 'ok') ok.push(x);
+                    else other.push(x);
+                }
+                if ((docs.length || ok.length) && (docs.concat(ok, other)[0] !== arr[0])) {
+                    arr.splice.apply(arr, [0, arr.length].concat(docs, ok, other));
+                }
+            } catch (e) { }
+        }
+        function chkSet(it, st) {
+            if (!it) return
+            var k = chkKeyOf(it)
+            if (k) { __chkPut(k, st) }
+            if (it.check === st) return
+            try {
+                if (app.$set) { app.$set(it, 'check', st) } else { it.check = st }
+            } catch (e) { it.check = st }
+            if (st === 'ok') { xySortOk() }
+        }
+        // 新到/恢复的结果直接带上已知状态，避免角标回退
+        function chkSeed(it) {
+            if (it && !it.check) {
+                var k = chkKeyOf(it)
+                var st = k && __chkRes[k]
+                if (st === 'ok' || st === 'bad') {
+                    try { if (app.$set) { app.$set(it, 'check', st) } else { it.check = st } } catch (e) { it.check = st }
+                }
+            }
+            return it
+        }
+        // 把缓存里的状态刷到整个列表（缓存恢复 / 返回页面时用）
+        function chkApplyCache(list) {
+            (list || []).forEach(function (it) {
+                if (!it) return
+                var k = chkKeyOf(it)
+                var st = k && __chkRes[k]
+                if (st === 'ok' || st === 'bad') { chkSet(it, st) }
+            })
+            try { xySortOk() } catch (e) { }
+        }
+        function chkSetBusy(v) {
+            try { app.$set(app.$data, 'chkBusy', !!v) } catch (e) { app.chkBusy = !!v }
+        }
+        function chkSetProgress(done, total) {
+            try {
+                app.$set(app.$data, 'chkDone', done)
+                app.$set(app.$data, 'chkTotal', total)
+            } catch (e) { app.chkDone = done; app.chkTotal = total }
+        }
+        var __qChkAgain = false
+        var __qChkKickTimer = null
+        // 结果还在流式到达时就顺带校验（合并触发，避免频繁请求）
+        // 自动批量测活开关：默认关闭（用户点进链接自己就能看出有没有效，搜索阶段不再逐条验证，省时间）
+        var __chkAuto = true
+        function chkKick() {
+            if (!__chkAuto) { return }
+            if (__qChkKickTimer) clearTimeout(__qChkKickTimer)
+            __qChkKickTimer = setTimeout(function () { try { checkLinksNow() } catch (e) { } }, 500)
+        }
+        // 统一的 JSON POST：优先 axios，没加载 axios 时退回原生 fetch（避免整段测活因 axios 报错而卡死）
+        function xyPostJSON(url, data, timeoutMs) {
+            var to = timeoutMs || 60000
+            if (typeof axios !== 'undefined' && axios && typeof axios.post === 'function') {
+                return axios.post(url, data, { timeout: to })
+            }
+            return new Promise(function (resolve, reject) {
+                var ctl = null
+                try { if (window.AbortController) ctl = new AbortController() } catch (e) { }
+                var timer = setTimeout(function () {
+                    try { if (ctl) ctl.abort() } catch (e) { }
+                    reject(new Error('timeout'))
+                }, to)
+                fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                    credentials: 'same-origin',
+                    signal: ctl ? ctl.signal : undefined
+                }).then(function (r) {
+                    return r.text().then(function (t) {
+                        clearTimeout(timer)
+                        var j = null
+                        try { j = JSON.parse(t) } catch (e) { }
+                        resolve({ data: j, status: r.status })
+                    })
+                }).catch(function (e) {
+                    clearTimeout(timer)
+                    reject(e)
+                })
+            })
+        }
+        function checkLinksNow() {
+            if (__qChkBusy) { __qChkAgain = true; return }
+            var todo = []
+            var seen = {}
+            var scan = function (list) {
+                (list || []).forEach(function (it) {
+                    if (!it || !it.url) return
+                    var k = String(it.url)
+                    if (k.indexOf('http') !== 0) return
+                    var st0 = __chkRes[k]
+                    if (st0 === 'ok' || st0 === 'bad') { if (it.check !== st0) chkSet(it, st0); return }
+                    if (seen[k] || __qChkSent[k]) return
+                    if (it.check === 'ok' || it.check === 'bad') return
+                    seen[k] = 1
+                    todo.push(it)
+                })
+            }
+            scan(app.QList)
+            if (allStore.kw === app.keyword) { scan(allStore.list) }
+            // 当前筛在某个网盘时，先测这个网盘的，其它排后面（总还是会测完）
+            if (todo.length > 1 && app.is_type != -1) {
+                var __cur = [], __rest = []
+                todo.forEach(function (it) { (xyHasType(it, app.is_type) ? __cur : __rest).push(it) })
+                todo = __cur.concat(__rest)
+            }
+            if (app.is_type == -1 && todo.length > 1) {
+                var __qk = [], __ot = []
+                todo.forEach(function (it) { (xyHasType(it, '0') ? __qk : __ot).push(it) })
+                todo = __qk.concat(__ot)
+            }
+            if (!todo.length) { chkSetBusy(false); return }
+
+            __qChkBusy = true
+            __qChkAgain = false
+            chkSetBusy(true)
+            chkSetProgress(0, todo.length)
+
+            var idx = 0
+            var doneN = 0
+            var finished = false
+            var applyMap = function (map) {
+                var applyList = function (list) {
+                    (list || []).forEach(function (it) {
+                        if (!it || !it.url) return
+                        var st = map[String(it.url)]
+                        if (st === 'ok' || st === 'bad') { chkSet(it, st) }
+                    })
+                }
+                applyList(app.QList)
+                if (allStore.kw === app.keyword) { applyList(allStore.list) }
+            }
+            var finish = function () {
+                if (finished) return
+                finished = true
+                __qChkBusy = false
+                chkSetBusy(false)
+                try { __chkFlush() } catch (e) { }
+                try {
+                    var __arr = sortDisplay(app.QList)
+                    app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__arr))
+                } catch (e) { }
+                if (allStore.kw === app.keyword) { try { allStore.list = sortDisplay(allStore.list) } catch (e) { } }
+                saveQ()
+                if (__qChkAgain) { __qChkAgain = false; setTimeout(checkLinksNow, 300) }
+            }
+            // 每批 6 条逐批发送；搜索还在流式推结果时也能边到边校验
+            var send = function () {
+                if (idx >= todo.length) {
+                    if (doneN >= todo.length) { finish() }
+                    return
+                }
+                // 每批条数：第一批 / 之后每批，数字在后台「测活批量」里改，前台刷新即生效
+                var __bsFirst = <?php echo (int)$chk_batch_first; ?>, __bsRest = <?php echo (int)$chk_batch; ?>;
+                var __bs = (idx === 0) ? __bsFirst : __bsRest;
+                var chunk = todo.slice(idx, idx + __bs)
+                idx += chunk.length
+                var items = chunk.map(function (it) { return { k: chkKeyOf(it), url: it.url } })
+                var onFail = function () { chunk.forEach(function (it) { __qChkSent[chkKeyOf(it)] = 1 }) }
+                var onDone = function () {
+                    doneN += chunk.length
+                    chkSetProgress(doneN, todo.length)
+                    // 服务器只有 1 核：每批之间让出一点时间，别把搜索流的渲染挤掉
+                    setTimeout(send, 80)
+                }
+                var req = null
+                try { req = xyPostJSON('/api/other/link_check', { items: items }, 60000) } catch (e) { req = null }
+                if (!req || typeof req.then !== 'function') { onFail(); onDone(); return }
+                req.then(function (res) {
+                    if (res && res.data && res.data.code == 200 && res.data.data) {
+                        var map = res.data.data
+                        chunk.forEach(function (it) {
+                            var k = chkKeyOf(it)
+                            var st = map[String(it.url)]
+                            __chkPut(k, (st === 'ok' || st === 'bad') ? st : 'unknown')
+                        })
+                        applyMap(map)
+                    } else {
+                        onFail()
+                    }
+                }).catch(function () {
+                    onFail()
+                }).then(onDone)
+            }
+            // 搜索还在流式进行时只用 1 路（避免抢 CPU 拖慢结果显示），搜完再上 2 路
+            var __CHK_PARA = app.QLoading ? 3 : 4
+            for (var w = 0; w < __CHK_PARA; w++) { send() }
+        }
+        // 初始化校验状态字段，保证模板里 chkBusy / chkDone / chkTotal 一定有值
+        try {
+            app.$set(app.$data, 'chkBusy', false)
+            app.$set(app.$data, 'chkDone', 0)
+            app.$set(app.$data, 'chkTotal', 0)
+        } catch (e) { app.chkBusy = false; app.chkDone = 0; app.chkTotal = 0 }
         function isBackForward() {
             try {
                 const nav = performance.getEntriesByType('navigation')[0]
                 return !!(nav && nav.type === 'back_forward')
             } catch (e) { return false }
+        }
+        // 同关键词下任意类型分组是否有可用缓存（返回本页时用它兜底判断）
+        function hasQCacheAny() {
+            try {
+                var kw = app.keyword || ''
+                if (!kw) return false
+                var pre = 'qres:' + kw + ':'
+                for (var i = 0; i < sessionStorage.length; i++) {
+                    var k = sessionStorage.key(i)
+                    if (k && k.indexOf(pre) === 0) {
+                        var o = JSON.parse(sessionStorage.getItem(k) || 'null')
+                        if (o && o.list && o.list.length && (Date.now() - (o.t || 0) < 30 * 60 * 1000)) return true
+                    }
+                }
+            } catch (e) { }
+            return false
         }
         function hasQCache() {
             try {
@@ -461,15 +1536,55 @@
                 return !!(obj && obj.list && obj.list.length && (Date.now() - obj.t < 30 * 60 * 1000))
             } catch (e) { return false }
         }
+        // xyBadTip: 结果下方「已隐藏无效资源」提示条（走 Vue 渲染，位置在结果列表下方）
+        function xyBadTipRemove() { try { app.badTipN = 0 } catch (e) { } }
+        function xyBadTipShow(n) { try { app.badTipN = Math.max(0, parseInt(n, 10) || 0) } catch (e) { } }
         function restoreQ() {
             try {
-                const raw = sessionStorage.getItem(qKey())
-                if (!raw) return false
+                var raw = sessionStorage.getItem(qKey())
+                if (!raw) {
+                    // 类型分组没记住时，同关键词下最近一次的缓存也拿来用，避免直接重搜
+                    var __pre = 'qres:' + (app.keyword || '') + ':'
+                    var __best = null, __bestT = 0
+                    try {
+                        for (var __i = 0; __i < sessionStorage.length; __i++) {
+                            var __k = sessionStorage.key(__i)
+                            if (__k && __k.indexOf(__pre) === 0) {
+                                var __o = JSON.parse(sessionStorage.getItem(__k) || 'null')
+                                if (__o && __o.list && __o.list.length && (!__best || (__o.t || 0) > __bestT)) { __best = __o; __bestT = __o.t || 0 }
+                            }
+                        }
+                    } catch (e2) { }
+                    if (!__best) return false
+                    raw = JSON.stringify(__best)
+                }
                 const obj = JSON.parse(raw)
                 if (!obj || !obj.list || !obj.list.length) return false
                 if (Date.now() - obj.t > 30 * 60 * 1000) return false
-                app.QList = obj.list
+                // hidebad: 恢复缓存时剔除缓存判定无效的结果
+                var __before = obj.list.length
+                var __full = obj.list.filter(function (x) { return xyIsDoc(x) || !(x && x.url && __chkRes[String(x.url)] === 'bad') })
+                if (!__full.length && obj.list.length) { __full = obj.list.slice() }
+                app.QList = __full
+                // 当前停在某个网盘类型：恢复出来的列表也按该类型筛一次；完整列表给 allStore，之后切类型全在本地筛
+                if (String(app.is_type) !== '-1') {
+                    app.QList = __full.filter(function (x) { return xyHasType(x, app.is_type) })
+                }
+                try { if (typeof allStore !== 'undefined' && allStore) { allStore.kw = app.keyword; allStore.list = __full.slice() } } catch (e) { }
+                xyBadTipShow(Math.max(0, __before - app.QList.length))
                 app.QLoading = false
+                // 返回页面从缓存恢复「全部」结果时，同步补上 allStore，否则之后点分类筛选会走不到已缓存结果的分支
+                if (String(app.is_type) === '-1') {
+                    allStore.kw = app.keyword
+                    allStore.list = app.QList.slice()
+                }
+                try {
+                    chkApplyCache(app.QList)
+                    var __ra = sortDisplay(app.QList)
+                    app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__ra))
+                    if (allStore.kw === app.keyword) { allStore.list = sortDisplay(allStore.list) }
+                } catch (e) { }
+                try { if (!window.__xyNoRecheck) { setTimeout(checkLinksNow, 100) } } catch (e) { }
                 return true
             } catch (e) { return false }
         }
@@ -493,6 +1608,7 @@
         // 本地搜：从当前「全部」结果里按分类过滤（不跳转、不重新请求）
         function filterCat(el) {
             var cat = el.getAttribute('data-cat') || '0';
+            try { sessionStorage.setItem('qcat', cat) } catch (e) { }
             var wrap = el.parentNode;
             if (wrap) { wrap.querySelectorAll('a').forEach(function (a) { a.classList.remove('active'); }); }
             el.classList.add('active');
@@ -511,17 +1627,238 @@
                 if (txt) { txt.textContent = '本页没有「' + el.textContent.trim() + '」分类的资源'; }
             }
         }
+        function restoreLocalCat(cat) {
+            if (!cat || cat === '0') return
+            var wrap = document.querySelector('.listBox .left .filter-switch .switch-items')
+            var el = wrap ? wrap.querySelector('a[data-cat="' + cat + '"]') : null
+            if (!el) return
+            filterCat(el)
+        }
         function localShowAll() {
+            try { sessionStorage.setItem('qcat', '0') } catch (e) { }
             document.querySelectorAll('.listBox .left .box .list .item').forEach(function (it) { it.style.display = ''; });
             var empty = document.getElementById('localCatEmpty');
             if (empty) { empty.style.display = 'none'; }
-            var wrap = document.querySelector('.listBox .left .source-switch .switch-items');
+            var wrap = document.querySelector('.listBox .left .filter-switch .switch-items');
             if (wrap) {
                 wrap.querySelectorAll('a').forEach(function (a) { a.classList.remove('active'); });
                 var all = wrap.querySelector('a[data-cat="0"]');
                 if (all) { all.classList.add('active'); }
             }
         }
+        // ===== 本地搜：无刷新翻页（AJAX 取本页数据，前端直接重绘卡片） =====
+        function xyEsc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+            });
+        }
+        function xyPanLabel(t) {
+            var M = { 0: '夸克', 1: '阿里', 2: '百度', 3: 'UC', 4: '迅雷', 5: '移动', 6: '合集', 8: '磁力', 9: '其他' };
+            return M[String(t)] || '夸克';
+        }
+        function xyLocalIsMulti(it) {
+            try {
+                if (it && it.links) {
+                    var lj = it.links;
+                    if (typeof lj === 'string') { try { lj = JSON.parse(lj); } catch (e) { lj = null; } }
+                    if (Array.isArray(lj) && lj.length > 1) { return true; }
+                }
+                var u = String((it && it.url) || '');
+                if (u.indexOf('\n') >= 0) {
+                    var n = 0;
+                    u.split(/\r?\n/).forEach(function (ln) { if (/https?:\/\//i.test(ln) && /(pan\.(quark|baidu|xunlei)\.|alipan\.com|aliyundrive\.com|drive\.uc\.cn|fast\.uc\.cn|139\.com)/i.test(ln)) { n++; } });
+                    if (n > 1) { return true; }
+                }
+            } catch (e) { }
+            return false;
+        }
+        function xyRenderLocalItems(items) {
+            var box = document.querySelector('.listBox .left .box .list');
+            if (!box) { return; }
+            var html = '';
+            (items || []).forEach(function (vo, key) {
+                var isMulti = xyLocalIsMulti(vo);
+                var titleEsc = xyEsc(vo.name != null ? vo.name : '');
+                var urlAttr = xyEsc(vo.url || '');
+                var codeAttr = xyEsc(vo.code || '');
+                var titleAttr = xyEsc(vo.title || '');
+                var pan = xyEsc(xyPanLabel(vo.is_type));
+                var idNum = parseInt(vo.id, 10) || 0;
+                var times = xyEsc(vo.times || '');
+                var codeHtml = vo.code ? '<span class="xy-tag xy-tag-grey">提取码 ' + xyEsc(vo.code) + '</span>' : '';
+                var multiHtml = isMulti ? '<span class="xy-tag" style="background:#ff5b8d;color:#fff;font-weight:600;">合集</span>' : '';
+                var iconHtml = isMulti
+                    ? '<span class="icon ji-icon" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;background:#ff5b8d;color:#fff;font-size:12px;font-weight:700;line-height:1;vertical-align:middle;margin-right:4px;">集</span>'
+                    : '<img src="__STATIC__/news/common/static/images/' + (parseInt(vo.is_type, 10) || 0) + '.png" class="icon" alt="立即访问" onerror="this.style.display=\'none\'" />';
+                html += '<div class="item xy-card" data-cat="' + xyEsc(vo.source_category_id || 0) + '" data-type="' + xyEsc(vo.is_type) + '">'
+                    + '<div class="xy-card-top"><div class="xy-card-title" onclick="linkBtn(this)" data-index="' + key + '">' + titleEsc + '</div></div>'
+                    + '<div class="xy-card-meta">'
+                    + '<span class="xy-tag xy-tag-pan">' + pan + '</span>' + codeHtml + multiHtml
+                    + '<span class="xy-tag xy-tag-grey">' + times + '</span>'
+                    + '<span class="xy-tag xy-tag-grey xy-lchk">未校验</span>'
+                    + '</div>'
+                    + '<div class="btns">'
+                    + '<div class="btn xy-local-copy" data-title="' + titleAttr + '" data-url="' + urlAttr + '" data-code="' + codeAttr + '"><i class="iconfont icon-fenxiang1"></i>复制分享</div>'
+                    + '<a href="/d/' + idNum + '.html" class="btn"><i class="iconfont icon-fangwen"></i>查看详情</a>'
+                    + '<a href="javascript:;" onclick="linkBtn(this)" data-index="' + key + '" class="btn">' + iconHtml + '立即访问</a>'
+                    + '</div></div>';
+            });
+            box.innerHTML = html;
+            // 动态插入的复制按钮绑定点击（Vue 编译不到 innerHTML，手动挂到 app.copyText）
+            box.querySelectorAll('.xy-local-copy').forEach(function (btn) {
+                btn.addEventListener('click', function (ev) {
+                    ev.preventDefault(); ev.stopPropagation();
+                    var t = btn.getAttribute('data-title') || '';
+                    var u = btn.getAttribute('data-url') || '';
+                    var c = btn.getAttribute('data-code') || '';
+                    try {
+                        if (window.app && typeof window.app.copyText === 'function') { window.app.copyText(ev, t, u, c); return; }
+                    } catch (e) { }
+                    try { if (typeof app !== 'undefined' && app && typeof app.copyText === 'function') { app.copyText(ev, t, u, c); return; } } catch (e) { }
+                    // 兜底：直接写剪贴板
+                    var text = '标题：' + t + '\n链接：' + u + (c ? ('\n提取码：' + c) : '');
+                    try { navigator.clipboard.writeText(text); } catch (e) { }
+                });
+            });
+            // 统计条：资源数 / 类型数
+            var vals = document.querySelectorAll('.xy-stat-local .xy-stat-val');
+            if (vals && vals.length >= 2) {
+                vals[0].textContent = String((items || []).length);
+                var seen = {}, tn = 0;
+                (items || []).forEach(function (x) { var t = String(x.is_type); if (!seen[t]) { seen[t] = 1; tn++; } });
+                vals[1].textContent = String(tn);
+            }
+            // 保持当前分类筛选
+            try {
+                var cat = sessionStorage.getItem('qcat');
+                if (cat && cat !== '0') { restoreLocalCat(cat); }
+            } catch (e) { }
+            // 重新跑本地卡片测活
+            try { if (typeof window.__xyLocalCheckRun === 'function') { window.__xyLocalCheckRun(); } } catch (e) { }
+            try { var lb = document.querySelector('#app > .listBox'); if (lb) { lb.scrollTop = 0; } } catch (e) { }
+        }
+        // 本地搜分页条：页内切换后由脚本重建（服务端 el-pagination 只在整页渲染时存在）
+        function xyLocalPagerRender(page, total, size) {
+            try {
+                var box = document.querySelector('#app > .listBox > .left > .box') || document.querySelector('.listBox .left .box');
+                if (!box) return;
+                total = parseInt(total, 10) || 0;
+                size = Math.max(1, parseInt(size, 10) || 10);
+                var pages = Math.max(1, Math.ceil(total / size));
+                var pager = box.querySelector('.xy-local-pager');
+                if (pages <= 1) { if (pager) pager.style.display = 'none'; return; }
+                if (!pager) {
+                    var host = box.querySelector('.page');
+                    if (!host) { host = document.createElement('div'); host.className = 'page'; box.appendChild(host); }
+                    pager = document.createElement('div');
+                    pager.className = 'xy-local-pager';
+                    host.appendChild(pager);
+                }
+                pager.style.display = '';
+                pager.style.cssText += ';text-align:center;padding:14px 0 6px;font-size:13px;';
+                var cur = parseInt(page, 10) || 1;
+                var pgStyle = 'display:inline-block;padding:4px 12px;border:1px solid #e4e6eb;border-radius:6px;color:#2b5cff;text-decoration:none;margin:0 8px;';
+                var disStyle = 'display:inline-block;padding:4px 12px;border:1px solid #eee;border-radius:6px;color:#bbb;margin:0 8px;';
+                pager.innerHTML = (cur > 1
+                        ? '<a href="javascript:;" style="' + pgStyle + '" onclick="xyLocalPageGo(' + (cur - 1) + ')">上一页</a>'
+                        : '<span style="' + disStyle + '">上一页</span>')
+                    + '<span style="color:#606266;">第 ' + cur + ' / ' + pages + ' 页（共 ' + total + ' 条）</span>'
+                    + (cur < pages
+                        ? '<a href="javascript:;" style="' + pgStyle + '" onclick="xyLocalPageGo(' + (cur + 1) + ')">下一页</a>'
+                        : '<span style="' + disStyle + '">下一页</span>');
+            } catch (e) { }
+        }
+        // 页内铺本地结果：保证 .box 里有 [统计条 .list .page] 骨架（原来是空态分支时重建），并隐藏空态块
+        function xyLocalBoxRender(d) {
+            var box = document.querySelector('#app > .listBox > .left > .box') || document.querySelector('.listBox .left .box');
+            if (!box) return;
+            if (!box.querySelector('.list')) {
+                box.innerHTML = '<div class="xy-stat xy-stat-local">'
+                    + '<div class="xy-stat-item"><span class="xy-stat-lab">资源</span><b class="xy-stat-val">0</b></div>'
+                    + '<div class="xy-stat-item"><span class="xy-stat-lab">类型</span><b class="xy-stat-val">0</b></div>'
+                    + '<div class="xy-stat-item"><span class="xy-stat-lab">校验</span><b class="xy-stat-val" id="locChkVal">—</b></div>'
+                    + '<div class="xy-stat-item"><span class="xy-stat-lab">用时</span><b class="xy-stat-val xy-stat-time">—</b></div>'
+                    + '</div><div class="list"></div><div class="page"></div>';
+            }
+            try {
+                Array.prototype.forEach.call(box.children, function (ch) {
+                    if (ch.classList && (ch.classList.contains('el-empty') || ch.classList.contains('el-alert') || ch.classList.contains('xy-local-pager'))) {
+                        if (ch.classList.contains('el-empty') || ch.classList.contains('el-alert')) ch.style.display = 'none';
+                        return;
+                    }
+                    var tx = ch.textContent || '';
+                    if (tx.indexOf('本地库没有该资源') >= 0 || tx.indexOf('违规内容') >= 0) { ch.style.display = 'none'; }
+                });
+            } catch (e) { }
+            xyRenderLocalItems(d.items || []);
+            xyLocalPagerRender(d.page, d.total, d.page_size);
+        }
+        // 全网搜 → 本地搜的页内切换：不请求整页 HTML、不重载、不白屏
+        window.xyLocalInPage = function (kw) {
+            try {
+                kw = String(kw || '').trim();
+                if (!kw) return false;
+                if (typeof axios === 'undefined' || !axios) return false;
+                // 停掉全网搜的流、倒计时与状态
+                try { stopFreq(); } catch (e) { }
+                if (currentEventSource) { currentEventSource.close(); currentEventSource = null; }
+                app.QLoading = false; app.QSearching = false; app.currentStreamAll = false; app.__pendingType = null;
+                app.QList = [];
+                app.keyword = kw;
+                window.__xySearchedKw = kw;
+                app.currentSource = 0;
+                app.is_type = -1;
+                try { sessionStorage.setItem('qsource', '0'); sessionStorage.setItem('qtype', '-1'); } catch (e) { }
+                try { document.title = kw + ' - ' + (window.__siteName || '四里全网搜'); } catch (e) { }
+                try { history.replaceState(history.state || {}, '', '/s/' + encodeURIComponent(kw) + '.html'); } catch (e) { }
+                var box = document.querySelector('#app > .listBox > .left > .box') || document.querySelector('.listBox .left .box');
+                if (box) { box.style.opacity = '0.55'; }
+                axios.get('/s/' + encodeURIComponent(kw) + '.html?xy_page_ajax=1', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (res) {
+                    if (box) { box.style.opacity = ''; }
+                    var d = res && res.data && res.data.code == 200 ? res.data.data : null;
+                    if (!d || !Array.isArray(d.items)) { location.href = '/s/' + encodeURIComponent(kw) + '.html'; return; }
+                    window.__xyLocalItems = d.items;
+                    xyLocalBoxRender(d);
+                }).catch(function () {
+                    if (box) { box.style.opacity = ''; }
+                    location.href = '/s/' + encodeURIComponent(kw) + '.html';
+                });
+                return true;
+            } catch (e) { return false; }
+        };
+        window.xyLocalPageGo = function (page) {
+            try {
+                if (typeof app !== 'undefined' && app && app.currentSource !== 0) { return false; }
+                page = parseInt(page, 10) || 1;
+                var kw = (app && app.keyword) || '';
+                if (!kw) { return false; }
+                var cate = '';
+                try {
+                    var m = location.pathname.match(/^\/s\/(.+?)\.html$/);
+                    if (m) {
+                        var parts = decodeURIComponent(m[1]).split('-');
+                        if (parts.length >= 3 && /^\d+$/.test(parts[1])) { cate = parts.slice(2).join('-'); }
+                    }
+                } catch (e) { }
+                var base = '/s/' + encodeURIComponent(kw);
+                var path = (page === 1 && !cate) ? (base + '.html') : (base + '-' + page + (cate ? ('-' + cate) : '') + '.html');
+                var box = document.querySelector('.listBox .left .box .list');
+                if (box) { box.style.opacity = '0.55'; }
+                axios.get(path + '?xy_page_ajax=1', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (res) {
+                    if (box) { box.style.opacity = ''; }
+                    var d = res && res.data && res.data.code == 200 ? res.data.data : null;
+                    if (!d) { location.href = path; return; }
+                    window.__xyLocalItems = d.items || [];
+                    xyRenderLocalItems(window.__xyLocalItems);
+                    try { xyLocalPagerRender(d.page, d.total, d.page_size); } catch (e) { }
+                    try { history.replaceState(history.state || {}, '', path); } catch (e) { }
+                }).catch(function () {
+                    if (box) { box.style.opacity = ''; }
+                    location.href = path;
+                });
+                return true;
+            } catch (e) { return false; }
+        };
         function retryNow() {
             const ck = app.keyword + ':' + app.is_type
             try { delete qCache[ck]; delete qLast[ck] } catch (e) { }
@@ -533,23 +1870,62 @@
         const qCache = {};   // keyword:type -> {t, list}
         const qLast = {};    // keyword:type -> request timestamp
         const allStore = { kw: '', list: [] }
+        // 网盘分组顺序：夸克 → 百度 → UC → 迅雷 → 移动 → 阿里 → 合集 → 其他
+        var PAN_RANK = { 0: 0, 2: 1, 3: 2, 4: 3, 5: 4, 1: 5, 6: 6, 9: 7 };
+        function panRank(t) {
+            var r = PAN_RANK[t];
+            return r == null ? 8 : r;
+        }
+        // 一条结果可能含多个网盘链接（links 数组）：类型判断按 links 里的全部 type 算
+        function xyItemTypes(it) {
+            var a = [];
+            if (it && it.links && it.links.length) {
+                for (var i = 0; i < it.links.length; i++) {
+                    var t = it.links[i] ? it.links[i].type : null;
+                    if (t !== undefined && t !== null && t !== '') { a.push(String(t)); }
+                }
+            }
+            if (!a.length && it && it.is_type !== undefined && it.is_type !== null) { a.push(String(it.is_type)); }
+            return a;
+        }
+        function xyHasType(it, t) { return xyItemTypes(it).indexOf(String(t)) >= 0; }
+        function xyFtOk(it) {
+            if (!window.__FT) { return true; }
+            var ts = xyItemTypes(it);
+            for (var i = 0; i < ts.length; i++) { if (window.__FT.indexOf(ts[i]) >= 0) { return true; } }
+            return false;
+        }
+        function xyPanName(t) {
+            var M = { 0: '夸克', 1: '阿里', 2: '百度', 3: 'UC', 4: '迅雷', 5: '移动', 6: '合集', 8: '磁力', 9: '其他' };
+            return (t !== undefined && t !== null && M[t]) ? M[t] : '夸克';
+        }
+        try { if (typeof app !== 'undefined' && app) { app.xyPanName = xyPanName; } } catch (e) { }
+
+        // 最终排序：无效的沉底；然后按网盘归组；同组内保持原有先后
         function sortDisplay(arr) {
-            var __rank = { 0: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 }
-            return arr.slice().sort(function (a, b) {
-                var d = (a.check === 'bad' ? 1 : 0) - (b.check === 'bad' ? 1 : 0)
-                if (d !== 0) { return d }
-                return (__rank[a.is_type] == null ? 9 : __rank[a.is_type]) - (__rank[b.is_type] == null ? 9 : __rank[b.is_type])
-            })
+            return arr.map(function (x, i) { return { x: x, i: i } })
+                .sort(function (a, b) {
+                    var dd = (xyIsDoc(a.x) ? 0 : 1) - (xyIsDoc(b.x) ? 0 : 1);
+                    if (dd !== 0) { return dd; }
+                    var d = (a.x.check === 'bad' ? 1 : 0) - (b.x.check === 'bad' ? 1 : 0);
+                    if (d !== 0) { return d; }
+                    var ra = panRank(a.x.is_type), rb = panRank(b.x.is_type);
+                    if (ra !== rb) { return ra - rb; }
+                    return a.i - b.i;
+                })
+                .map(function (o) { return o.x; });
         }
         function applyAllFilter(type) {
             var list = allStore.list
             if (type == -1) {
                 app.QList = list.slice()
             } else {
-                app.QList = list.filter(function (x) { return String(x.is_type) === String(type) })
+                app.QList = list.filter(function (x) { return xyHasType(x, type) })
             }
             app.QList = sortDisplay(app.QList)
             try { qCache[app.keyword + ':' + type] = { t: Date.now(), list: app.QList.slice() } } catch (e) { }
+            // 关键：筛完立刻落盘到「关键词:类型」，否则从网盘返回时找不到该类型的缓存，就会重新搜一遍
+            try { saveQ() } catch (e) { }
         }
         function setLocalTotal(n) {
             document.querySelectorAll('[data-local-total]').forEach(function (el) {
@@ -594,8 +1970,20 @@
             setLocalTotal(null);
             toggleTypeTip(false);
         }
+        // 筛选栏条数固定按「全部结果」统计，切换类型时其它项不会被清成 0
+        function panCount(type) {
+            var base = null
+            try {
+                if (allStore && allStore.kw === app.keyword && allStore.list && allStore.list.length) { base = allStore.list }
+            } catch (e) { }
+            if (!base) { base = (app.QList || []) }
+            if (type == -1) { return base.length }
+            var n = 0
+            for (var i = 0; i < base.length; i++) { if (xyHasType(base[i], type)) { n++ } }
+            return n
+        }
+        try { if (typeof app !== 'undefined' && app && !app.panCount) { app.panCount = panCount } } catch (e) { }
         function setType(type) {
-            app.selectBtn()
             if (type == app.is_type) return
             if (type == 6) {
                 app.is_type = 6;
@@ -605,46 +1993,101 @@
                 return;
             }
             if (app.is_type == 6) { restoreLocalType() }
-            app.is_type = type;
-            try { sessionStorage.setItem('qtype', type) } catch (e) { }
             stopFreq()
+            try { sessionStorage.setItem('qtype', type) } catch (e) { }
             if (allStore.kw === app.keyword && allStore.list.length) {
+                app.is_type = type;
                 if (currentEventSource) { currentEventSource.close(); currentEventSource = null }
                 app.QLoading = false
+                app.__pendingType = null
                 applyAllFilter(type)
                 return
             }
+            // 正在按「全部」拉取结果：不打断搜索，先把已到的结果按所选网盘立即筛选，后续结果边到边筛
+            if (app.QLoading) {
+                if (allStore.kw !== app.keyword) { allStore.kw = app.keyword; allStore.list = (app.currentStreamAll ? app.QList.slice() : []) }
+                app.__pendingType = type;
+                app.is_type = type;
+                app.QList = sortDisplay(allStore.list.filter(function (x) { return xyHasType(x, type) }))
+                return
+            }
+            // 无「全部」缓存：重新按「全部」搜一次，结果边到边筛到目标类型
+            app.__pendingType = type;
+            app.is_type = -1;
+            try { sessionStorage.setItem('qtype', -1) } catch (e) { }
+            try { delete qLast[app.keyword + ':-1']; delete qCache[app.keyword + ':-1'] } catch (e) { }
+            if (currentEventSource) { currentEventSource.close(); currentEventSource = null }
             app.QLoading = false
             app.QList = []
+            stopFreq()
+            // 强制真正发起搜索：避免「返回本页」时 switchSource 里 restoreQ 命中旧缓存导致点击分类没反应
+            app.__forceFetch = true
             switchSource(1)
+            // switchSource 内已按 -1 发起请求，这里立即进入目标网盘筛选态，来一条筛一条
+            app.is_type = type;
+            try { sessionStorage.setItem('qtype', type) } catch (e) { }
         }
         var __localHasData = ('{$list.total_result}' == '0' ? 0 : 1)
         app.localHasData = (__localHasData == 1)
+        // xyGoAllWeb: 本地搜页一键切全网搜（清本地结果与缓存后强制发起全网请求）
+        window.xyGoAllWeb = function () {
+            try {
+                var __ck = app.keyword + ':' + app.is_type;
+                delete qCache[__ck]; delete qLast[__ck];
+                delete qCache[app.keyword + ':-1']; delete qLast[app.keyword + ':-1'];
+                allStore.kw = app.keyword; allStore.list = [];
+                app.QList = []; app.QLoading = false;
+                app.__forceFetch = true;
+            } catch (e) { }
+            switchSource(1);
+        }
         function switchSource(source) {
+            var __forceFetch = !!app.__forceFetch
+            app.__forceFetch = false
             app.currentSource = source;
             try { sessionStorage.setItem('qsource', source) } catch (e) { }
             if (app.currentSource == 1) {
                 if (app.QLoading || app.QList.length > 0) return
-                if (isBackForward() && restoreQ()) return
-                const __ck = app.keyword + ':' + app.is_type;
+                if (!__forceFetch && isBackForward() && restoreQ()) return
+                // 固定规则：全网搜的缓存永远是「全部」结果，选了什么网盘分类都在这里本地筛
+                const __ck = app.keyword + ':-1';
                 if (qCache[__ck] && Date.now() - qCache[__ck].t < 60000) {
-                    app.QList = qCache[__ck].list.slice();
-                    if (String(app.is_type) === '-1') { allStore.kw = app.keyword; allStore.list = app.QList.slice() }
+                    var __allCached = qCache[__ck].list.slice()
+                    var __b4 = __allCached.length
+                    var __vis = __allCached.filter(function (x) { return xyIsDoc(x) || !(x && x.url && __chkRes[String(x.url)] === 'bad') })
+                    if (!__vis.length) __vis = __allCached.slice()
+                    allStore.kw = app.keyword; allStore.list = __vis.slice();
+                    app.QList = (String(app.is_type) === '-1') ? __vis.slice() : __vis.filter(function (x) { return xyHasType(x, app.is_type) })
+                    xyBadTipShow(Math.max(0, __b4 - app.QList.length))
                     app.QLoading = false;
+                    app.QSearching = false;
                     stopFreq();
                     return;
                 }
                 if (qLast[__ck] && Date.now() - qLast[__ck] < 5000) {
                     startFreqCountdown(Math.ceil((5000 - (Date.now() - qLast[__ck])) / 1000));
                     app.QLoading = false;
+                    app.QSearching = false;
                     return;
                 }
                 qLast[__ck] = Date.now();
 
                 stopFreq();
-                if (String(app.is_type) === '-1') { allStore.kw = app.keyword; allStore.list = [] }
+                // 固定规则：全网搜永远按「全部」发起（is_type=-1），选了某网盘分类只是对全部结果做本地筛选
+                app.currentStreamAll = true;
+                allStore.kw = app.keyword; allStore.list = [];
+                if (String(app.is_type) !== '-1' && app.__pendingType == null) { app.__pendingType = app.is_type; }
+                try { app.QStarted = true } catch (e) { }
+                try { app.QSearching = true } catch (e) { }
+                try { window.__xyQS0 = Date.now(); app.QCostMs = 0 } catch (e) { }
                 app.QLoading = true
                 app.QList = []
+                xyBadTipRemove()
+                // 重新搜索 = 全部重新测活：清掉内存中的 ok（bad 保留）
+                try {
+                    for (var __k in __chkRes) { if (__chkRes.hasOwnProperty(__k) && __chkRes[__k] === 'ok') delete __chkRes[__k] }
+                    __qChkSent = {}
+                } catch (e) { }
 
                 // 创建新的 EventSource 连接前，确保关闭旧的连接
                 if (currentEventSource) {
@@ -654,7 +2097,7 @@
                 // 创建 EventSource 连接
                 const params = new URLSearchParams({
                     title: app.keyword,
-                    is_type: app.is_type
+                    is_type: '-1'
                 })
                 currentEventSource = new EventSource(`/api/other/web_search?${params.toString()}`)
 
@@ -664,12 +2107,28 @@
                         currentEventSource.close()
                         currentEventSource = null
                         app.QLoading = false
-                        try { if (!app.freqNotice) { qCache[app.keyword + ':' + app.is_type] = { t: Date.now(), list: app.QList.slice() } } } catch (e) { }
+                        app.QSearching = false
+                        app.currentStreamAll = false
+                        try { if (window.__xyQS0) { app.QCostMs = Date.now() - window.__xyQS0 } } catch (e) { }
+                        // 缓存一律存「全部」结果，之后切换任意网盘分类都直接本地筛
+                        try { if (!app.freqNotice && allStore.kw === app.keyword) { qCache[app.keyword + ':-1'] = { t: Date.now(), list: allStore.list.slice() } } } catch (e) { }
+                        // 按类型筛选时：搜完「全部」后统一按目标网盘重排展示
+                        if (app.__pendingType != null && allStore.kw === app.keyword) {
+                            var __pt = app.__pendingType;
+                            app.__pendingType = null;
+                            app.is_type = __pt;
+                            try { sessionStorage.setItem('qtype', __pt) } catch (e) { }
+                            applyAllFilter(__pt);
+                            return;
+                        }
+                        try { if (!app.freqNotice) { qCache[app.keyword + ':-1'] = { t: Date.now(), list: app.QList.slice() } } } catch (e) { }
                         // sort once: bad items go to bottom
                         try {
                             var __arr = sortDisplay(app.QList)
                             app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__arr))
                         } catch (e) { }
+                        try { saveQNow() } catch (e) { }
+                        try { checkLinksNow() } catch (e) { }
                         return
                     }
 
@@ -678,6 +2137,7 @@
                         if (data && data.__notice === 'freq') {
                             startFreqCountdown((data && data.retry) ? data.retry : 5)
                             app.QLoading = false
+                            app.QSearching = false
                             return
                         }
                         if (data && data.is_check && data.id) {
@@ -703,18 +2163,27 @@
                             }
                         } else {
                             if (app.freqNotice) { stopFreq() }
-                            app.QList.push(data)
-                            if (app.is_type == -1) {
-                                var __rank = { 0: 0, 2: 1, 3: 2, 4: 3, 6: 5 }
-                                var __sorted = app.QList.slice().sort(function (a, b) {
-                                    return (__rank[a.is_type] == null ? 9 : __rank[a.is_type]) - (__rank[b.is_type] == null ? 9 : __rank[b.is_type])
-                                })
-                                app.QList.splice.apply(app.QList, [0, app.QList.length].concat(__sorted))
+                            chkSeed(data)
+                            // hidebad: 缓存判定无效(localStorage bad, 24h 内)的结果直接不显示
+                            if (data && data.check === 'bad' && String(data.src || '').indexOf('yx:') !== 0) { try { app.badTipN = (parseInt(app.badTipN, 10) || 0) + 1 } catch (e) { } try { saveQSoon() } catch (e) { } return }
+                            if (app.currentStreamAll) {
+                                if (allStore.kw !== app.keyword) { allStore.kw = app.keyword; allStore.list = [] }
                                 allStore.list.push(data)
+                                var __ftOk = xyFtOk(data)
+                                if (__ftOk && (app.is_type == -1 || xyHasType(data, app.is_type))) {
+                                    xyInsertItem(data)
+                                }
+                            } else {
+                                chkSeed(data)
+                                if (xyFtOk(data)) {
+                                    xyInsertItem(data)
+                                }
                             }
-                            try { qCache[app.keyword + ':' + app.is_type] = { t: Date.now(), list: app.QList.slice() } } catch (e) { }
+                            try { xySortOk() } catch (e) { }
+                            chkKick()
+                            qCacheSoon()
                         }
-                        saveQ()
+                        saveQSoon()
                     } catch (e) {
                         console.error('解析数据失败:', e)
                     }
@@ -725,26 +2194,426 @@
                     console.error('SSE 连接错误:', error)
                     currentEventSource.close()
                     currentEventSource = null
+                    app.currentStreamAll = false
+                    app.__pendingType = null
                     app.QLoading = false
+                    app.QSearching = false
+                    try { checkLinksNow() } catch (e) { }
                 }
             }
         }
 
+        // 同页秒搜：
+        //  同词重搜 → 按当前来源重搜（本地/全网）
+        //  新词     → 先查本地库，本地有就跳本地搜；本地没有才按当前来源搜
+        window.xyReforceSearch = function (kw) {
+            try {
+                kw = (typeof kw === 'string' ? kw.trim() : '');
+                if (!kw) kw = app.keyword;
+                var __src = (app.currentSource == 1) ? 1 : 0;
+                // 判断「是不是同一个词」必须对比「上一次真正搜索的词」
+                // 注意 app.keyword 就是搜索框绑定的变量，打字时它已经变了，不能拿它比
+                var __prevKw = window.__xySearchedKw;
+                if (typeof __prevKw !== 'string' || !__prevKw) {
+                    try {
+                        var __m = location.pathname.match(/^\/s\/(.+)\.html$/);
+                        __prevKw = __m ? decodeURIComponent(__m[1]) : '';
+                    } catch (e) { __prevKw = '' }
+                }
+                var __same = (kw === __prevKw);
+                window.__xySearchedKw = kw;
+                try { sessionStorage.setItem('qsource', __src) } catch (e) { }
+                if (!__same) {
+                    try { document.title = kw + ' - ' + (window.__siteName || '四里全网搜'); } catch (e) { }
+                    try { history.replaceState({ xy: 1 }, '', '/s/' + encodeURIComponent(kw) + '.html'); } catch (e) { }
+                    // 换词：清掉结果缓存；筛选类型(is_type/qtype)保持不动
+                    try { Object.keys(qCache).forEach(function (k) { delete qCache[k] }) } catch (e) { }
+                    try { Object.keys(qLast).forEach(function (k) { delete qLast[k] }) } catch (e) { }
+                    allStore.kw = ''; allStore.list = [];
+                }
+                try { sessionStorage.setItem('qtrigger', '1') } catch (e) { }
+                try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { }
+
+                var __goLocal = function () {
+                    try { sessionStorage.setItem('qsource', '0') } catch (e) { }
+                    try { sessionStorage.setItem('qtrigger', '1') } catch (e) { }
+                    app.QLoading = false;
+                    app.QSearching = false;
+                    // 页内直接切到本地结果（不刷新整页、不闪）；失败才回落整页跳转
+                    try { if (typeof window.xyLocalInPage === 'function' && window.xyLocalInPage(kw)) { return; } } catch (e) { }
+                    location.href = '/s/' + encodeURIComponent(kw) + '.html';
+                };
+
+                // 本地搜：结果由服务端渲染，直接在本地库里搜这个词
+                if (__src === 0) {
+                    if (__same) {
+                        // 同词重搜本地：强制重新加载，确保真的向服务器重新查一次
+                        try { location.replace('/s/' + encodeURIComponent(kw) + '.html?xy=' + Date.now()) } catch (e) { __goLocal() }
+                    } else {
+                        __goLocal();
+                    }
+                    return true;
+                }
+
+                stopFreq();
+                app.freqNotice = false;
+                app.QList = [];
+                app.currentStreamAll = false;
+                app.__pendingType = null;
+                if (currentEventSource) { currentEventSource.close(); currentEventSource = null }
+                xyBadTipRemove();
+                delete qLast[app.keyword + ':' + app.is_type];
+                delete qCache[app.keyword + ':' + app.is_type];
+                delete qLast[app.keyword + ':-1'];
+                delete qCache[app.keyword + ':-1'];
+                app.__forceFetch = true;
+
+                var __startWeb = function () {
+                    if (app.keyword !== kw) return;
+                    // 同页发起全网搜不会重新加载页面，qtrigger 用完即清，避免残留到之后从外链返回时被误当作「手动搜索」
+                    try { sessionStorage.removeItem('qtrigger') } catch (e) { }
+                    app.__forceFetch = true;
+                    // 全网搜：筛了某个网盘就按「全部」拉取后边到边筛，保持筛选可见
+                    if (String(app.is_type) !== '-1') {
+                        var __pt0 = app.is_type;
+                        app.__pendingType = __pt0;
+                        app.is_type = -1;
+                        switchSource(1);
+                        app.is_type = __pt0;
+                        try { sessionStorage.setItem('qtype', __pt0) } catch (e) { }
+                    } else {
+                        switchSource(1);
+                    }
+                };
+
+                // 固定规则：在全网搜状态下（不论换词还是同词重搜），只要本地库有该词的结果 → 直接切到本地搜；
+                // 本地没有才继续当前的全网搜。先查本地库接口，接口慢（>1.2s）才先搜全网，本地确认有结果再跳过去
+                app.QLoading = true;
+                var __webStarted = false;
+                var __startWebOnce = function () {
+                    if (__webStarted) return;
+                    __webStarted = true;
+                    app.QLoading = false;
+                    __startWeb();
+                };
+                var __to = setTimeout(__startWebOnce, 1200);
+                var __jumpLocal = function () {
+                    clearTimeout(__to);
+                    if (currentEventSource) { currentEventSource.close(); currentEventSource = null }
+                    __goLocal();
+                };
+                try {
+                    var __lx = new XMLHttpRequest();
+                    __lx.open('GET', '/api/other/local_has?title=' + encodeURIComponent(kw), true);
+                    __lx.onload = function () {
+                        clearTimeout(__to);
+                        try {
+                            var d = JSON.parse(__lx.responseText);
+                            var n = (d && d.data && d.data.total) ? parseInt(d.data.total, 10) : 0;
+                            if (n > 0 && app.keyword === kw) { __jumpLocal(); return; }
+                        } catch (e) { }
+                        __startWebOnce();
+                    };
+                    __lx.onerror = function () { clearTimeout(__to); __startWebOnce(); };
+                    __lx.send();
+                } catch (e) { clearTimeout(__to); __startWebOnce(); }
+                return true;
+            } catch (e) { return false; }
+        };
+
         var __localHasData = <?php echo (int)($list['total_result'] > 0); ?>;
         var __savedType = null
         try { __savedType = sessionStorage.getItem('qtype') } catch (e) { }
-        app.is_type = -1; try { sessionStorage.setItem('qtype', -1) } catch (e) { }
-        if (!isBackForward()) { try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { } }
+        var __t0 = parseInt(__savedType, 10)
+        if (isNaN(__t0)) __t0 = -1
+        app.is_type = -1
+        // 返回本页判断：浏览器后退 / 从「获取资源」跳走后又回来
+        var __xyBack1 = false
+        try { __xyBack1 = sessionStorage.getItem('qback1') === '1' } catch (e) { }
+        try { sessionStorage.removeItem('qback1') } catch (e) { }
+        // 主动切换搜索源（qtrigger=1）不算返回；其余只要本词有缓存就当返回，避免又重新搜一遍
+        var __xyPeekTrigger = false
+        try { __xyPeekTrigger = sessionStorage.getItem('qtrigger') === '1' } catch (e) { }
+        var __xyRet = isBackForward() || __xyBack1 || (!__xyPeekTrigger && hasQCacheAny())
+        if (!__xyRet) { try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('qres:') === 0) sessionStorage.removeItem(k) }) } catch (e) { } }
+        var __searchOrder = '<?php echo $search_order; ?>'
+        var __usePanport = <?php echo (int)$search_use_panport; ?>;
         var __trigger = false
         try { __trigger = sessionStorage.getItem('qtrigger') === '1'; if (__trigger) sessionStorage.removeItem('qtrigger') } catch (e) { }
-        var __savedSource = 0
-        try { __savedSource = parseInt(sessionStorage.getItem('qsource')) || 0 } catch (e) { }
-        if (__trigger) {
-            // 手动搜索：本地有数据则显示本地，没有才全网搜
-            __savedSource = __localHasData ? 0 : 1;
+        // 搜索源：优先沿用用户上次选的（本地/全网），没有记录时按站点配置兜底
+        var __savedSource = -1
+        try {
+            var __qs = sessionStorage.getItem('qsource')
+            if (__qs !== null && __qs !== '') { var __qi = parseInt(__qs, 10); if (__qi === 0 || __qi === 1) { __savedSource = __qi } }
+        } catch (e) { }
+        if (__savedSource === 1 && !__usePanport) { __savedSource = 0 }
+        if (__savedSource === -1) {
+            if (__searchOrder === 'panport') {
+                // 来源顺序为「盘搜优先」：默认直接全网搜
+                __savedSource = __usePanport ? 1 : 0;
+            } else if (!__localHasData || !__usePanport) {
+                // 首次进入且本地没有任何结果：直接落到全网搜
+                __savedSource = 1;
+            } else {
+                __savedSource = 0;
+            }
         }
         app.currentSource = __savedSource
-        if (__savedSource == 1) { switchSource(1) }
+        // 手动搜索（点搜索按钮/回车）：本地库有这个词的结果就直接落到本地搜
+        // 但从链接/网盘页返回本页时（isBackForward / qback1）不算手动搜索，保持原来的搜索源和网盘类型
+        if (__trigger && __localHasData && !(isBackForward() || __xyBack1)) { app.currentSource = __savedSource = 0 }
+        try { sessionStorage.setItem('qsource', __savedSource) } catch (e) { }
+        // 返回本页（从「获取资源」等外部跳转回来 / 浏览器后退）：原样还原上次的列表，不重新搜索
+        var __xyRestored = false
+        if (__xyRet) {
+            app.is_type = (__t0 === 6) ? 6 : (isNaN(__t0) ? -1 : __t0)
+            window.__xyNoRecheck = true
+            __xyRestored = hasQCache() && restoreQ()
+            if (__xyRestored) {
+                try {
+                    var __sy = parseInt(sessionStorage.getItem('qscroll:' + (app.keyword || '')) || '0', 10) || 0
+                    if (__sy > 0) { setTimeout(function () { try { var __sb = __xyScrollBox(); if (__sb) { __sb.scrollTop = __sy } else { window.scrollTo(0, __sy) } } catch (e) { } }, 60) }
+                } catch (e) { }
+            }
+        }
+        if (__xyRestored) {
+            // 已恢复，不发起任何搜索
+        } else if (__savedSource == 0) {
+            // 本地搜：恢复「合集」筛选；网盘类型筛选在本地无意义，回落全部
+            if (__t0 === 6) {
+                app.is_type = 6; try { sessionStorage.setItem('qtype', 6) } catch (e) { }
+                try { filterLocalType(6) } catch (e) { }
+            } else {
+                app.is_type = -1; try { sessionStorage.setItem('qtype', -1) } catch (e) { }
+            }
+            // 恢复本地分类筛选
+            try {
+                var __cat = sessionStorage.getItem('qcat')
+                if (__cat && __cat !== '0') { setTimeout(function () { try { restoreLocalCat(__cat) } catch (e) { } }, 0) }
+            } catch (e) { }
+        } else if (__t0 === 0 || __t0 === 2 || __t0 === 3 || __t0 === 4 || __t0 === 5) {
+            // 全网搜 + 某个网盘筛选：按「全部」发起，边到边筛，筛选保持选中
+            app.is_type = -1;
+            app.__pendingType = __t0;
+            app.__forceFetch = true;
+            switchSource(1);
+            app.is_type = __t0;
+            try { sessionStorage.setItem('qtype', __t0) } catch (e) { }
+        } else {
+            app.is_type = -1; try { sessionStorage.setItem('qtype', -1) } catch (e) { }
+            app.__forceFetch = true;
+            switchSource(1)
+        }
+    </script>
+    <script>
+    /* xySbar2: 结果模块右侧自绘滑块——跟随内容滚动，按住可拖动快速滚动（鼠标/触摸都行） */
+    (function () {
+        if (window.__xyBarBoot) { return; }
+        window.__xyBarBoot = 1;
+
+        var bar = null, thumb = null, box = null, dragging = false, drag = null;
+
+        function findBox() {
+            var e = document.querySelector('#app > .listBox > .left > .Ebox');
+            if (e && e.getClientRects().length && e.scrollHeight > e.clientHeight + 2) { return e; }
+            var b = document.querySelector('#app > .listBox > .left > .box');
+            if (b && b.getClientRects().length && b.scrollHeight > b.clientHeight + 2) { return b; }
+            var l = document.querySelector('#app > .listBox');
+            if (l && l.scrollHeight > l.clientHeight + 2) { return l; }
+            return null;
+        }
+
+        function ensureDom(host) {
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.className = 'xy-sbar xy-show';
+                thumb = document.createElement('div');
+                thumb.className = 'xy-sbar-thumb';
+                bar.appendChild(thumb);
+            }
+            if (bar.parentNode !== host) { host.appendChild(bar); }
+        }
+
+        function paint() {
+            if (!box) { return; }
+            var host = box.parentNode;
+            var hr = host.getBoundingClientRect(), br = box.getBoundingClientRect();
+            bar.style.top = (br.top - hr.top) + 'px';
+            bar.style.height = br.height + 'px';
+            var trackH = br.height;
+            var thumbH = Math.max(40, Math.round(trackH * trackH / box.scrollHeight));
+            thumbH = Math.min(trackH, thumbH);
+            thumb.style.height = thumbH + 'px';
+            var max = box.scrollHeight - box.clientHeight;
+            var ratio = max > 0 ? box.scrollTop / max : 0;
+            thumb.style.top = Math.round(ratio * (trackH - thumbH)) + 'px';
+        }
+
+        function sync() {
+            if (dragging) { return; }
+            var b = findBox();
+            if (!b) {
+                if (bar) { bar.style.display = 'none'; }
+                box = null;
+                return;
+            }
+            box = b;
+            ensureDom(b.parentNode);
+            bar.style.display = 'block';
+            paint();
+        }
+
+        function setScroll(v) {
+            var max = box.scrollHeight - box.clientHeight;
+            box.scrollTop = Math.max(0, Math.min(max, v));
+        }
+
+        function start(ev) {
+            var b = findBox();
+            if (!b) { return; }
+            box = b;
+            ensureDom(b.parentNode);
+            paint();
+            var br = bar.getBoundingClientRect(), tr = thumb.getBoundingClientRect();
+            var trackH = br.height, thumbH = tr.height;
+            var max = b.scrollHeight - b.clientHeight;
+            // 点在滑块以外：先跳到该位置，再从这里开始拖
+            if (ev.clientY < tr.top - 2 || ev.clientY > tr.bottom + 2) {
+                var k = (ev.clientY - br.top - thumbH / 2) / Math.max(1, trackH - thumbH);
+                setScroll(k * max);
+                paint();
+            }
+            dragging = true;
+            bar.classList.add('xy-act');
+            thumb.classList.add('xy-drag');
+            drag = { y: ev.clientY, top: b.scrollTop, ratio: max / Math.max(1, trackH - thumbH) };
+            try { bar.setPointerCapture(ev.pointerId); } catch (e) { }
+            if (ev.cancelable) { ev.preventDefault(); }
+        }
+
+        function move(ev) {
+            if (!dragging || !drag || !box) { return; }
+            if (ev.cancelable) { ev.preventDefault(); }
+            setScroll(drag.top + (ev.clientY - drag.y) * drag.ratio);
+            paint();
+        }
+
+        function end() {
+            if (!dragging) { return; }
+            dragging = false;
+            drag = null;
+            if (thumb) { thumb.classList.remove('xy-drag'); }
+            if (bar) { setTimeout(function () { if (!dragging && bar) { bar.classList.remove('xy-act'); } }, 700); }
+            paint();
+        }
+
+        // 只要页面任何地方滚动都同步（含 .Ebox 内部滚动）
+        document.addEventListener('scroll', function () { if (!dragging) { paint(); } }, true);
+        // 鼠标 / 触摸统一走 Pointer Events，绑在 window 上，手指滑出滑块也继续拖
+        window.addEventListener('pointerdown', function (ev) {
+            if (!bar || !ev.target) { return; }
+            if (ev.target === bar || ev.target === thumb) { start(ev); }
+        }, true);
+        window.addEventListener('pointermove', move, { passive: false });
+        window.addEventListener('pointerup', end, true);
+        window.addEventListener('pointercancel', end, true);
+        // 老 WebView 兜底：touch 事件
+        window.addEventListener('touchstart', function (ev) {
+            if (!bar || !ev.target) { return; }
+            if (ev.target === bar || ev.target === thumb) { start(ev.touches[0] || ev); }
+        }, { passive: false });
+        window.addEventListener('touchmove', function (ev) {
+            if (dragging && ev.touches[0]) { move(ev.touches[0]); }
+        }, { passive: false });
+        window.addEventListener('touchend', end, true);
+        window.addEventListener('touchcancel', end, true);
+
+        window.__xySbarSync = sync;
+        sync();
+        document.addEventListener('DOMContentLoaded', sync);
+        window.addEventListener('load', sync);
+        window.addEventListener('resize', function () { sync(); });
+        window.addEventListener('orientationchange', function () { sync(); });
+        [80, 200, 400, 900, 1800, 3200].forEach(function (t) { setTimeout(sync, t); });
+        setInterval(sync, 500);
+    })();
+    </script>
+
+    <!-- xyLocalCheck：本地搜名片测活（逐批递增，卡片打 有效/无效 标） -->
+    <script>
+        window.__xyLocalCheckRun = function () {
+            var cards = document.querySelectorAll('#app > .listBox > .left > .box > .list > .item.xy-card');
+            if (!cards || !cards.length) return;
+
+            var LS = 'qchk:v1', TTL = 24 * 60 * 60 * 1000;
+            var bad = {};
+            try {
+                var o = JSON.parse(localStorage.getItem(LS) || '{}') || {};
+                var now = Date.now();
+                for (var k in o) {
+                    if (!o.hasOwnProperty(k)) continue;
+                    if (o[k] && o[k].s === 'bad' && o[k].t && now - o[k].t < TTL) bad[k] = 1;
+                }
+            } catch (e) { }
+
+            var statEl = document.getElementById('locChkVal');
+            var total = cards.length, done = 0;
+            var queue = [];
+
+            function setStat() {
+                if (!statEl) return;
+                statEl.textContent = (done >= total) ? String(total) : (done + '/' + total);
+            }
+            function setTag(card, st) {
+                var el = card.querySelector('.xy-lchk');
+                if (!el) return;
+                if (st === 'ok') { el.className = 'xy-tag xy-tag-valid xy-lchk'; el.textContent = '✓ 有效'; }
+                else if (st === 'bad') { el.className = 'xy-tag xy-tag-invalid xy-lchk'; el.textContent = '✕ 无效'; }
+                else if (st === 'wait') { el.className = 'xy-tag xy-tag-grey xy-lchk'; el.textContent = '校验中'; }
+                else { el.className = 'xy-tag xy-tag-grey xy-lchk'; el.textContent = '未校验'; }
+            }
+
+            for (var i = 0; i < cards.length; i++) {
+                var c = cards[i];
+                var btn = c.querySelector('.btns .btn[data-url]');
+                var raw = btn ? String(btn.getAttribute('data-url') || '') : '';
+                var m = raw.match(/https?:\/\/[^\s"'<>|]+/gi) || [];
+                var url = m.length ? m[0] : '';
+                if (!url) { setTag(c, 'none'); done++; continue; }
+                if (bad[url]) { setTag(c, 'bad'); done++; continue; }
+                setTag(c, 'wait');
+                queue.push({ c: c, url: url });
+            }
+            setStat();
+
+            var idx = 0;
+            function send() {
+                if (idx >= queue.length) return;
+                var chunk = queue.slice(idx, idx + 20);
+                idx += chunk.length;
+                var items = chunk.map(function (it, n) { return { k: 'l' + n, url: it.url }; });
+                var finishChunk = function (map) {
+                    chunk.forEach(function (it, n) {
+                        // 接口按传入的 k 回键（l0/l1...），兜底再按 url 取一次
+                        var st = map ? (map['l' + n] || map[it.url] || '') : '';
+                        setTag(it.c, (st === 'ok' || st === 'bad') ? st : 'none');
+                    });
+                    done += chunk.length;
+                    setStat();
+                    setTimeout(send, 60);
+                };
+                var req = null;
+                try { req = xyPostJSON('/api/other/link_check', { items: items }, 45000); } catch (e) { req = null; }
+                if (!req || typeof req.then !== 'function') { finishChunk(null); return; }
+                req.then(function (res) {
+                    var map = (res && res.data && res.data.code == 200 && res.data.data) ? res.data.data : null;
+                    finishChunk(map);
+                }).catch(function () { finishChunk(null); });
+            }
+            var PARA = Math.min(2, queue.length || 1);
+            for (var w = 0; w < PARA; w++) { send(); }
+        };
+        try { window.__xyLocalCheckRun(); } catch (e) { }
     </script>
 </body>
 

@@ -3,20 +3,82 @@
 
 <head>
     <title>{$node.node_title}</title>
+    {literal}
+    <style>
+        .pan-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+        .pan-card { position:relative; border:1px solid #e4e7ed; border-radius:12px; padding:16px 18px; background:#fff; cursor:pointer; transition:all .18s ease; box-sizing:border-box; overflow:hidden; }
+        .pan-card::after { content:''; position:absolute; right:-24px; top:-24px; width:84px; height:84px; border-radius:50%; background:#f5f7fa; transition:all .18s ease; }
+        .pan-card:hover { border-color:#a0cfff; box-shadow:0 6px 18px rgba(64,158,255,.14); transform:translateY(-1px); }
+        .pan-card:hover::after { background:#ecf5ff; }
+        .pan-card-head { position:relative; z-index:1; display:flex; align-items:center; gap:12px; }
+        .pan-badge { width:38px; height:38px; border-radius:10px; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; flex:none; box-shadow:0 3px 8px rgba(0,0,0,.12); }
+        .pan-card-name { font-size:15px; font-weight:700; color:#303133; }
+        .pan-card-desc { position:relative; z-index:1; color:#909399; font-size:12px; margin-top:12px; }
+        .pan-card-count { position:relative; z-index:1; font-size:12px; margin-top:9px; color:#67c23a; font-weight:600; }
+        .pan-card-count.none { color:#c0c4cc; font-weight:400; }
+        .pan-section-title { display:flex; align-items:center; gap:12px; margin:18px 0 10px; }
+        .pan-section-title .idx { width:30px; height:30px; border-radius:8px; border:1px solid #409eff; background:#ecf5ff; color:#409eff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+        .pan-section-title .tt { font-size:18px; font-weight:700; color:#303133; }
+        .pan-section-title .sub { font-size:12px; color:#909399; margin-top:2px; }
+        .pan-group { margin-top:18px; }
+        .pan-group-head { display:flex; align-items:center; justify-content:space-between; padding:8px 2px 10px; border-bottom:1px solid #ebeef5; }
+        .pan-account-row { display:flex; align-items:center; gap:12px; padding:12px 16px; margin-top:10px; border:1px solid #e4e7ed; border-radius:10px; background:#fff; transition:all .15s; }
+        .pan-account-row:hover { border-color:#c6e2ff; box-shadow:0 2px 10px rgba(64,158,255,.08); }
+        .pan-account-row.disabled { opacity:.6; background:#fafafa; }
+        .pan-account-main { flex:1; min-width:0; }
+        .pan-account-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .pan-account-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; color:#909399; font-size:12px; }
+        .pan-chip { background:#f4f6fa; border-radius:4px; padding:2px 8px; color:#606266; font-size:12px; }
+        .pan-chip.pri { color:#409eff; background:#ecf5ff; }
+        .wizard-steps { display:flex; gap:10px; margin-bottom:18px; }
+        .wizard-step { flex:1; text-align:center; padding:9px 8px; border-radius:22px; border:1px solid #dcdfe6; color:#909399; font-size:13px; cursor:pointer; user-select:none; }
+        .wizard-step.done { border-color:#b3d8ff; background:#ecf5ff; color:#409eff; }
+        .wizard-step.active { border-color:#409eff; background:#409eff; color:#fff; font-weight:600; }
+        .wizard-step.disabled { cursor:not-allowed; opacity:.55; }
+        .pick-grid { display:flex; flex-wrap:wrap; gap:12px; }
+        .pick-card { width:calc(50% - 6px); box-sizing:border-box; border:1px solid #e4e7ed; border-radius:10px; padding:14px; display:flex; align-items:center; gap:12px; cursor:pointer; position:relative; }
+        .pick-card:hover { border-color:#409eff; }
+        .pick-card.active { border-color:#409eff; background:#ecf5ff; }
+        .pick-card.disabled { cursor:not-allowed; opacity:.55; }
+        .pick-card .cnt { position:absolute; right:10px; top:10px; font-size:12px; color:#67c23a; }
+        .wizard-panel { min-height:230px; padding:4px 2px; }
+        .opt-tip { background:#f7f9fc; border-left:3px solid #409eff; padding:10px 12px; color:#606266; font-size:13px; line-height:1.8; border-radius:4px; }
+        @media (max-width:1100px) { .pan-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    </style>
+    {/literal}
     {include file="common/header"/}
-</head>
-
-<body>
-    <div id="app">
-        <el-card class="box-card" shadow="never">
+        <el-card class="box-card" shadow="never" style="margin-bottom:14px;">
             <div slot="header" class="clearfix">
-                <span style="font-weight:600;">网盘账号管理</span>
-                <span style="color:#999;font-size:13px;margin-left:10px;">支持多账号；每类网盘按从上到下的顺序优先使用，最上面的启用账号用于转存/导入</span>
-                <span style="float:right;">
-                    <span v-if="checking" style="color:#409EFF;font-size:13px;margin-right:10px;">正在自动检测 {{ checkDone }}/{{ checkTotal }} …</span>
-                    <el-button size="mini" type="primary" plain :loading="checking" @click="checkAllAccounts">全部检测</el-button>
-                    <el-button size="mini" type="primary" @click="addAccount(0)">+ 添加账号</el-button>
-                </span>
+                <span style="font-weight:600;">账号保活</span>
+                <el-switch v-model="keep.enable" :active-value="1" :inactive-value="0" style="float:right;"></el-switch>
+            </div>
+            <div style="color:#909399;font-size:13px;line-height:1.7;">
+                定期调用各网盘账号探活接口：滚动续期夸克 Cookie、自动刷新迅雷 Token、失效账号探活成功后自动复活；间隔填 0 表示停用。
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;">
+                <span style="font-size:14px;color:#606266;">保活间隔（小时）</span>
+                <el-input-number v-model="keep.hours" :min="0" :max="720" size="small" style="width:130px;"
+                    controls-position="right"></el-input-number>
+                <el-button type="primary" size="small" @click="saveKeep">保存保活配置</el-button>
+                <el-button size="small" :loading="keepRunning" @click="runKeep">立即保活</el-button>
+            </div>
+            <div style="margin-top:14px;color:#909399;font-size:13px;">{{ keepLastText }}</div>
+        </el-card>
+
+        <el-card class="box-card" shadow="never">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:34px;height:34px;border-radius:8px;border:1px solid #409eff;background:#ecf5ff;color:#409eff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">03</div>
+                    <div>
+                        <div style="font-size:20px;font-weight:700;color:#303133;line-height:1.25;">网盘挂载</div>
+                        <div style="font-size:12px;color:#909399;margin-top:2px;">接入夸克 / 阿里 / 百度 / UC / 迅雷 / 移动网盘；同一网盘类型可挂载多个账号，转存时按优先级自动分配</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span v-if="checking" style="color:#409EFF;font-size:13px;">正在检测 {{ checkDone }}/{{ checkTotal }} …</span>
+                    <el-button size="small" :loading="checking" @click="checkAllAccounts">全部检测</el-button>
+                    <el-button size="small" type="primary" @click="addAccount(0)">+ 添加挂载</el-button>
+                </div>
             </div>
 
             <div style="margin-bottom:16px;padding:10px 12px;background:#f7f9fc;border-radius:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -27,30 +89,76 @@
                 <span style="color:#909399;font-size:12px;">每天 09:00 自动检测一次，有失效的账号会推送到这里</span>
             </div>
 
-            <div v-for="(pname, ptype) in pans" :key="ptype" style="margin-bottom:20px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ebeef5;padding:8px 0;">
-                    <div>
-                        <b>{{ pname }}</b>
-                        <span style="color:#999;font-size:13px;margin-left:8px;">已添加 {{ groupCount(ptype) }} 个账号</span>
+            <div style="margin-bottom:16px;padding:10px 12px;background:#f7f9fc;border-radius:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="color:#606266;font-size:13px;">通道入口：</span>
+                <el-input size="mini" style="width:460px;" v-model.trim="sched.api_proxy"
+                    placeholder="Worker 通道地址，如 https://xxx.workers.dev/（不在国内的服务器才要填写，国内服务器留空直连）" clearable></el-input>
+                <el-button size="mini" :loading="proxySaving" @click="saveProxy">保存</el-button>
+                <span style="color:#909399;font-size:12px;">服务器不在国内时才需要填写：网盘接口（夸克 / UC / 阿里 / 迅雷）经此通道中转，留空则直连；与「调度参数 → API 网络代理」是同一个配置 api_proxy</span>
+            </div>
+
+            <div style="margin-bottom:16px;padding:10px 12px;background:#f7f9fc;border-radius:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="color:#606266;font-size:13px;">分享有效期：</span>
+                <el-select v-model="sharePreset" size="mini" style="width:110px;">
+                    <el-option :value="0" label="永久"></el-option>
+                    <el-option :value="1" label="1 天"></el-option>
+                    <el-option :value="7" label="7 天"></el-option>
+                    <el-option :value="30" label="30 天"></el-option>
+                    <el-option :value="60" label="60 天"></el-option>
+                    <el-option :value="-1" label="自定义"></el-option>
+                </el-select>
+                <el-input-number v-if="sharePreset === -1" v-model="customDays" :min="1" :max="365" size="mini"
+                    style="width:130px;" controls-position="right"></el-input-number>
+                <span style="color:#606266;font-size:13px;margin-left:6px;">临时资源保留</span>
+                <el-input-number v-model="keepDays" :min="0" :max="365" size="mini" style="width:120px;"
+                    controls-position="right"></el-input-number>
+                <span style="color:#909399;font-size:12px;">天（0 = 不自动清理）</span>
+                <el-button size="mini" @click="saveShare">保存</el-button>
+                <span style="color:#909399;font-size:12px;flex-basis:100%;line-height:1.8;">分享有效期决定前台「获取资源」转存后生成的链接能活多久。夸克/UC 只支持 1 / 7 / 30 / 60 天和永久，填其他天数会自动取「不小于该天数」的档位（例如填 3 天 → 实际 7 天）；迅雷按填写的实际天数（1~365）。「临时资源保留天数」只控制本地记录和临时目录文件的清理，不影响分享链接本身。</span>
+            </div>
+
+            <div class="pan-grid">
+                <div v-for="(pname, ptype) in pans" :key="ptype" class="pan-card" @click="addAccount(parseInt(ptype))">
+                    <div class="pan-card-head">
+                        <div class="pan-badge" :style="{background: panMeta(ptype).color}">{{ panMeta(ptype).badge }}</div>
+                        <div class="pan-card-name">{{ pname }}</div>
                     </div>
+                    <div class="pan-card-desc">接入：{{ panMeta(ptype).desc }}</div>
+                    <div class="pan-card-count" :class="{none: groupCount(ptype) === 0}">{{ groupCount(ptype) > 0 ? ('已挂载 ' + groupCount(ptype) + ' 个账号') : '未挂载 · 点击添加' }}</div>
                 </div>
+            </div>
 
-                <div v-if="groupCount(ptype)===0" style="color:#bbb;font-size:13px;padding:10px 0;">暂无账号</div>
-
+            <div v-for="(pname, ptype) in pans" :key="'grp' + ptype" v-if="groupCount(ptype) > 0" class="pan-group">
+                <div class="pan-group-head">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div class="pan-badge" :style="{background: panMeta(ptype).color, width:'26px', height:'26px', fontSize:'12px', borderRadius:'6px'}">{{ panMeta(ptype).badge }}</div>
+                        <b style="font-size:15px;">{{ pname }}</b>
+                        <span style="color:#999;font-size:12px;">已挂载 {{ groupCount(ptype) }} 个账号</span>
+                    </div>
+                    <el-button size="mini" plain type="primary" @click="addAccount(parseInt(ptype))">+ 添加账号</el-button>
+                </div>
                 <div v-for="(a, idx) in groupList(ptype)" :key="a.account_id" :draggable="true"
                     @dragstart="dragStart(ptype, idx)" @dragover.prevent @drop="drop(ptype, idx)"
-                    :style="rowStyle(a)">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                        <span style="cursor:move;color:#c0c4cc;">⋮⋮</span>
-                        <span style="min-width:140px;font-weight:600;">{{ a.account_name || '未命名账号' }}</span>
-                        <span :style="{color: a.status==0 ? '#67C23A' : '#F56C6C', fontSize:'12px'}">{{ a.status==0 ? '启用中' : '已停用' }}</span>
-                        <span v-if="idx===0 && a.status==0" style="color:#409EFF;font-size:12px;">（当前优先使用）</span>
-                        <span v-if="checkingId === a.account_id" style="font-size:12px;color:#409EFF;">检测中…</span>
-                        <span v-else :title="a.check_msg + (a.check_time ? ' · 检测于 ' + fmtTime(a.check_time) : '')"
-                            :style="checkStyle(a)">{{ checkText(a) }}</span>
-                        <span v-if="a.check_time" style="color:#c0c4cc;font-size:12px;">{{ fmtTime(a.check_time) }}</span>
-                        <span style="color:#909399;font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.cred_head }}…（{{ a.cred_len }} 字符）</span>
-                        <el-button size="mini" @click="checkAccount(a)">检测</el-button>
+                    class="pan-account-row" :class="{disabled: a.status != 0}">
+                    <span style="cursor:move;color:#c0c4cc;font-size:18px;user-select:none;" title="拖动调整优先级">⋮⋮</span>
+                    <div class="pan-account-main">
+                        <div class="pan-account-title">
+                            <span style="font-weight:700;font-size:15px;color:#303133;">{{ a.account_name || '未命名账号' }}</span>
+                            <span :style="{color: a.status==0 ? '#67C23A' : '#F56C6C', fontSize:'12px'}">{{ a.status==0 ? '启用中' : '已停用' }}</span>
+                            <span v-if="idx===0 && a.status==0" style="color:#409eff;font-size:12px;">（当前优先使用）</span>
+                            <span v-if="checkingId === a.account_id" style="font-size:12px;color:#409EFF;">检测中…</span>
+                            <span v-else :title="a.check_msg + (a.check_time ? ' · 检测于 ' + fmtTime(a.check_time) : '')"
+                                :style="checkStyle(a)">{{ checkText(a) }}</span>
+                            <span v-if="a.check_time" style="color:#c0c4cc;font-size:12px;">{{ fmtTime(a.check_time) }}</span>
+                        </div>
+                        <div class="pan-account-meta">
+                            <span class="pan-chip pri">优先级 {{ idx + 1 }}</span>
+                            <span class="pan-chip" v-if="a.default_dir || a.default_dir_name" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">目录 {{ a.default_dir_name || a.default_dir }}</span>
+                            <span class="pan-chip" style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.cred_head }}…（{{ a.cred_len }} 字符）</span>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                        <el-button size="mini" :loading="checkingId === a.account_id" @click="checkAccount(a)">{{ checkingId === a.account_id ? '检测中…' : '检测' }}</el-button>
                         <el-button size="mini" @click="editAccount(a)">编辑</el-button>
                         <el-button size="mini" @click="toggleAccount(a)">{{ a.status==0 ? '停用' : '启用' }}</el-button>
                         <el-button size="mini" type="danger" plain @click="delAccount(a)">删除</el-button>
@@ -59,33 +167,85 @@
             </div>
         </el-card>
 
-        <el-dialog :title="form.account_id ? '编辑账号' : '添加账号'" :visible.sync="dialog" width="620px"
-            :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
-            <el-form :model="form" label-width="90px">
-                <el-form-item label="网盘类型">
-                    <el-select v-model="form.pan_type" :disabled="!!form.account_id">
-                        <el-option v-for="(n, t) in pans" :key="t" :label="n" :value="parseInt(t)"></el-option>
-                    </el-select>
-                </el-form-item>
-                <el-form-item label="账号备注">
-                    <el-input v-model="form.account_name" placeholder="例如：主账号 / 备用1（仅用于区分）"></el-input>
-                </el-form-item>
-                <el-form-item label="凭据">
-                    <el-input type="textarea" :rows="6" v-model="form.credential"
-                        :placeholder="'粘贴该网盘的完整 cookie / token'"></el-input>
-                    <div style="color:#999;font-size:12px;">编辑时留空表示不修改原凭据</div>
-                </el-form-item>
-                <el-form-item label="状态">
-                    <el-switch v-model="form.status" :active-value="0" :inactive-value="1" active-text="启用"
-                        inactive-text="停用"></el-switch>
-                </el-form-item>
-            </el-form>
-            <div slot="footer">
-                <el-button @click="dialog=false">取消</el-button>
-                <el-button type="primary" @click="saveAccount">保存</el-button>
+        <el-dialog :title="form.account_id ? '编辑挂载 · ' + (pans[form.pan_type] || '网盘') : '添加挂载 · ' + (pans[form.pan_type] || '选择网盘')"
+            :visible.sync="dialog" width="720px" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
+            <div class="wizard-steps">
+                <div class="wizard-step" :class="{active: formStep===0, done: formStep>0, disabled: !!form.account_id}" @click="goStep(0)">1 · 选择网盘</div>
+                <div class="wizard-step" :class="{active: formStep===1, done: formStep>1}" @click="goStep(1)">2 · 凭据验证</div>
+                <div class="wizard-step" :class="{active: formStep===2, done: formStep>2}" @click="goStep(2)">3 · 转存选项</div>
+            </div>
+
+            <div v-show="formStep===0" class="wizard-panel">
+                <div class="pick-grid">
+                    <div v-for="(pname, ptype) in pans" :key="'pick' + ptype" class="pick-card"
+                        :class="{active: form.pan_type == ptype, disabled: !!form.account_id}" @click="pickPan(parseInt(ptype))">
+                        <div class="pan-badge" :style="{background: panMeta(ptype).color}">{{ panMeta(ptype).badge }}</div>
+                        <div>
+                            <div style="font-weight:700;color:#303133;">{{ pname }}</div>
+                            <div style="font-size:12px;color:#909399;margin-top:3px;">{{ panMeta(ptype).desc }}</div>
+                        </div>
+                        <span class="cnt" v-if="groupCount(ptype) > 0">已挂载 {{ groupCount(ptype) }}</span>
+                    </div>
+                </div>
+                <div style="margin-top:14px;color:#909399;font-size:13px;">同一网盘类型可挂载多个账号，转存时按优先级自动分配。</div>
+            </div>
+
+            <div v-show="formStep===1" class="wizard-panel">
+                <el-form :model="form" label-width="90px">
+                    <el-form-item label="账号备注">
+                        <el-input v-model="form.account_name" placeholder="例如：主账号 / 备用1（仅用于区分）"></el-input>
+                    </el-form-item>
+                    <el-form-item label="凭据">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">
+                            <span style="color:#909399;font-size:12px;">{{ form.account_id ? '编辑时留空表示不修改原凭据' : '粘贴账号凭据后可先点右侧按钮验证' }}</span>
+                            <el-button type="primary" plain size="mini" :loading="verifying" @click="verifyCredential">{{ verifying ? '验证中…' : '验证凭据' }}</el-button>
+                        </div>
+                        <el-input type="textarea" :rows="7" v-model="form.credential"
+                            :placeholder="'粘贴' + (pans[form.pan_type] || '该网盘') + '的完整 cookie / token'"></el-input>
+                        <div v-if="verifyMsg" :style="{color: verifyOk ? '#67C23A' : '#F56C6C', fontSize:'12px', marginTop:'6px'}">{{ verifyMsg }}</div>
+                        <div style="color:#999;font-size:12px;margin-top:4px;">{{ form.account_id ? '编辑时留空表示不修改原凭据' : '同一网盘可重复添加多个账号，分别粘贴对应凭据即可' }}</div>
+                    </el-form-item>
+                </el-form>
+            </div>
+
+            <div v-show="formStep===2" class="wizard-panel">
+                <el-form :model="form" label-width="100px">
+                    <el-form-item label="转存优先级">
+                        <div style="color:#606266;font-size:13px;line-height:1.8;">
+                            {{ form.account_id ? '当前账号在列表中的顺序即优先级，数字越小越优先' : '新账号会排在当前网盘账号列表末尾' }}；保存后可在列表拖动 ⋮⋮ 调整顺序。
+                        </div>
+                    </el-form-item>
+                    <el-form-item label="默认转存目录">
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <el-select v-model="form.default_dir" filterable allow-create clearable :loading="dirsLoading"
+                                placeholder="选择或输入转存目录（留空默认根目录）" style="flex:1;min-width:240px;" @change="onDirChange">
+                                <el-option v-for="d in dirOptions" :key="d.value" :label="d.name" :value="d.value"></el-option>
+                            </el-select>
+                            <el-button size="mini" :loading="dirsLoading" @click="loadDirs">刷新目录</el-button>
+                        </div>
+                        <div style="color:#999;font-size:12px;margin-top:4px;">
+                            <span v-if="form.default_dir || form.default_dir_name">当前转存目录：{{ form.default_dir_name || form.default_dir }}</span>
+                            <span v-else>未设置默认转存目录（使用全局配置/根目录）</span>
+                            <span v-if="dirError" style="color:#F56C6C;margin-left:8px;">{{ dirError }}</span>
+                        </div>
+                    </el-form-item>
+                    <el-form-item label="账号状态">
+                        <el-switch v-model="form.status" :active-value="0" :inactive-value="1" active-text="启用" inactive-text="停用"></el-switch>
+                    </el-form-item>
+                    <el-form-item label="当前选择">
+                        <span>{{ pans[form.pan_type] || '未选择网盘' }} · {{ form.account_name || '未命名账号' }}</span>
+                    </el-form-item>
+                </el-form>
+                <div class="opt-tip">同类型多账号时按列表从上到下的顺序优先使用；失效或停用的账号会自动跳过，使用下一个可用账号。</div>
+            </div>
+
+            <div slot="footer" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                <el-button v-if="formStep>1" icon="el-icon-arrow-left" @click="formStep--">上一步</el-button>
+                <el-button v-if="formStep<2 && !form.account_id" type="primary" @click="nextStep">下一步</el-button>
+                <el-button v-if="formStep===2 || form.account_id" type="primary" @click="saveAccount">保存</el-button>
+                <el-button @click="dialog=false">关闭</el-button>
             </div>
         </el-dialog>
-    </div>
     {include file="common/footer"/}
     <script>
         var app = new Vue({
@@ -95,9 +255,24 @@
                     list: [],
                     pans: {},
                     dialog: false,
-                    form: { account_id: 0, pan_type: 0, account_name: '', credential: '', status: 0 },
+                    formStep: 0,
+                    form: { account_id: 0, pan_type: 0, account_name: '', credential: '', status: 0, default_dir: '', default_dir_name: '' },
+                    verifying: false,
+                    verifyOk: false,
+                    verifyMsg: '',
+                    dirsLoading: false,
+                    dirError: '',
+                    dirOptions: [],
                     drag: { from: -1, ptype: null },
                     webhook: '',
+                    proxySaving: false,
+                    sched: { api_proxy: '', api_timeout: 12, api_threads: 8, plugin_proxy: '', plugin_timeout: 10, plugin_threads: 6, tg_enable: 1, tg_proxy: '', tg_timeout: 10, tg_threads: 4 },
+                    keep: { enable: 1, hours: 24 },
+                    keepLastText: '最近一轮保活：尚未执行',
+                    keepRunning: false,
+                    sharePreset: 1,
+                    customDays: 7,
+                    keepDays: 7,
                     checking: false,
                     checkingId: 0,
                     checkDone: 0,
@@ -106,9 +281,11 @@
             },
             mounted() {
                 let that = this;
+                that.loadKeep();
                 that.loadWebhook();
+                that.loadSchedule();
                 that.getList().then(function () {
-                    that.checkAllAccounts(); // 进页面自动检测
+                    that.checkAllAccounts();
                 });
             },
             methods: {
@@ -123,12 +300,118 @@
                         })
                         .catch(function () { that.$message.error('服务器内部错误'); });
                 },
+                panMeta(pt) {
+                    var map = {
+                        0: { badge: '夸', color: '#2f6bff', desc: 'Cookie 凭据' },
+                        1: { badge: '阿', color: '#ff7a00', desc: 'Token / Cookie 凭据' },
+                        2: { badge: '百', color: '#2f8cff', desc: '授权码 + Cookie' },
+                        3: { badge: 'UC', color: '#16b5a5', desc: 'Cookie 凭据' },
+                        4: { badge: '迅', color: '#3b6cff', desc: '扫码 / OAuth Token' },
+                        5: { badge: '移', color: '#16a085', desc: 'Cookie 凭据' }
+                    };
+                    return map[String(pt)] || { badge: '盘', color: '#409eff', desc: '凭据' };
+                },
                 groupList(pt) { return this.list.filter(x => String(x.pan_type) === String(pt)); },
                 groupCount(pt) { return this.groupList(pt).length; },
-                rowStyle(a) { return { padding: '10px 0', borderBottom: '1px dashed #f2f6fc', opacity: a.status == 0 ? 1 : 0.55 }; },
                 addAccount(pt) {
-                    this.form = { account_id: 0, pan_type: pt, account_name: '', credential: '', status: 0 };
+                    this.form = { account_id: 0, pan_type: pt, account_name: '', credential: '', status: 0, default_dir: '', default_dir_name: '' };
+                    this.formStep = 0;
+                    this.verifyMsg = ''; this.verifyOk = false;
+                    this.dirOptions = []; this.dirError = '';
                     this.dialog = true;
+                },
+                pickPan(pt) {
+                    if (this.form.account_id) return;
+                    this.form.pan_type = pt;
+                    this.verifyMsg = ''; this.verifyOk = false;
+                    this.dirOptions = []; this.dirError = '';
+                },
+                goStep(step) {
+                    if (step === 0 && this.form.account_id) return;
+                    this.formStep = step;
+                },
+                nextStep() {
+                    if (this.formStep === 0) {
+                        if (this.form.pan_type === null || this.form.pan_type === undefined || this.form.pan_type === '') {
+                            return this.$message.error('请选择网盘类型');
+                        }
+                        this.formStep = 1;
+                    } else if (this.formStep === 1) {
+                        if (!this.form.account_id && !String(this.form.credential || '').trim()) {
+                            return this.$message.error('请填写凭据（cookie / token）');
+                        }
+                        this.formStep = 2;
+                        let that = this;
+                        this.$nextTick(function () { that.loadDirs(); });
+                    }
+                },
+                verifyCredential() {
+                    let that = this;
+                    if (!String(this.form.credential || '').trim()) {
+                        this.verifyOk = false;
+                        this.verifyMsg = '请先填写凭据（cookie / token）';
+                        return;
+                    }
+                    this.verifying = true; this.verifyMsg = ''; this.verifyOk = false;
+                    axios.post('/admin/source/panAccountVerify', Object.assign({
+                        pan_type: this.form.pan_type,
+                        credential: this.form.credential
+                    }, PostBase)).then(function (res) {
+                        that.verifying = false;
+                        if (res.data.code == 200) {
+                            that.verifyOk = true;
+                            that.verifyMsg = res.data.message || '凭据验证通过';
+                            that.$message.success(that.verifyMsg);
+                        } else {
+                            that.verifyOk = false;
+                            that.verifyMsg = res.data.message || '凭据验证失败';
+                            that.$message.error(that.verifyMsg);
+                        }
+                    }).catch(function () {
+                        that.verifying = false;
+                        that.verifyOk = false;
+                        that.verifyMsg = '服务器内部错误';
+                        that.$message.error('服务器内部错误');
+                    });
+                },
+                loadDirs() {
+                    let that = this;
+                    if (this.form.pan_type === null || this.form.pan_type === undefined || this.form.pan_type === '') return;
+                    if (parseInt(this.form.pan_type) === 5) {
+                        this.dirOptions = [];
+                        this.dirError = '移动云盘暂不支持目录选择';
+                        return;
+                    }
+                    if (!this.form.account_id && !String(this.form.credential || '').trim()) {
+                        this.dirOptions = [];
+                        return;
+                    }
+                    this.dirsLoading = true; this.dirError = '';
+                    axios.post('/admin/source/panAccountDirs', Object.assign({
+                        account_id: this.form.account_id || 0,
+                        pan_type: this.form.pan_type,
+                        credential: this.form.credential || ''
+                    }, PostBase)).then(function (res) {
+                        that.dirsLoading = false;
+                        if (res.data.code == 200) {
+                            that.dirOptions = (res.data.data && res.data.data.dirs) || [];
+                        } else {
+                            that.dirOptions = [];
+                            that.dirError = res.data.message || '目录读取失败';
+                        }
+                    }).catch(function () {
+                        that.dirsLoading = false;
+                        that.dirError = '目录读取失败';
+                    });
+                },
+                onDirChange(val) {
+                    let found = null;
+                    (this.dirOptions || []).some(function (d) {
+                        if (String(d.value) === String(val)) { found = d; return true; }
+                        return false;
+                    });
+                    this.form.default_dir = val || '';
+                    this.form.default_dir_name = found ? found.name : (val || '');
                 },
                 editAccount(a) {
                     let that = this;
@@ -136,14 +419,22 @@
                         .then(function (res) {
                             if (res.data.code == 200) {
                                 let d = res.data.data;
-                                that.form = { account_id: d.account_id, pan_type: d.pan_type, account_name: d.account_name, credential: d.credential, status: d.status };
+                                that.form = { account_id: d.account_id, pan_type: parseInt(d.pan_type), account_name: d.account_name, credential: d.credential, status: parseInt(d.status), default_dir: d.default_dir || '', default_dir_name: d.default_dir_name || '' };
+                                that.formStep = 2;
+                                that.verifyMsg = ''; that.verifyOk = false;
+                                that.dirOptions = []; that.dirError = '';
                                 that.dialog = true;
+                                that.$nextTick(function () { that.loadDirs(); });
                             } else { that.$message.error(res.data.message); }
                         })
                         .catch(function () { that.$message.error('服务器内部错误'); });
                 },
                 saveAccount() {
                     let that = this;
+                    if (!that.form.account_id && !String(that.form.credential || '').trim()) {
+                        that.formStep = 1;
+                        return that.$message.error('请填写凭据（cookie / token）');
+                    }
                     axios.post('/admin/source/panAccountSave', Object.assign({}, PostBase, that.form))
                         .then(function (res) {
                             if (res.data.code == 200) { that.$message.success(res.data.message); that.dialog = false; that.getList(); }
@@ -171,13 +462,69 @@
                 },
                 checkAccount(a) {
                     let that = this;
+                    if (that.checkingId) return;
+                    that.checkingId = a.account_id;
+                    that.$message({ message: '正在检测「' + (a.account_name || '账号') + '」，请稍候…', type: 'info', duration: 2000 });
                     axios.post('/admin/source/panAccountCheck', Object.assign({ account_id: a.account_id }, PostBase))
                         .then(function (res) {
                             if (res.data.code == 200) that.$message.success(res.data.message);
                             else that.$message.error(res.data.message);
+                            that.checkingId = 0;
                             that.getList();
                         })
+                        .catch(function () {
+                            that.checkingId = 0;
+                            that.$message.error('服务器内部错误');
+                        });
+                },
+                keepText(l) {
+                    if (!l || !l.time) return '最近一轮保活：尚未执行';
+                    const d = new Date(l.time * 1000);
+                    const p2 = n => String(n).padStart(2, '0');
+                    const t = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+                    return '最近一轮保活：' + t + ' · ' + l.ok + ' 个账号正常' + (l.bad ? ' / ' + l.bad + ' 个异常' : '') + (l.renewed ? ' · 已续期 ' + l.renewed + ' 个' : '');
+                },
+                loadKeep() {
+                    let that = this;
+                    axios.post('/admin/source/accountKeepaliveGet', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            if (res.data.code == 200) {
+                                const d = res.data.data || {};
+                                that.keep.enable = parseInt(d.enable || 0);
+                                that.keep.hours = parseInt(d.hours || 0);
+                                that.keepLastText = that.keepText(d.last);
+                            }
+                        })
+                        .catch(function () { });
+                },
+                saveKeep() {
+                    let that = this;
+                    axios.post('/admin/source/accountKeepaliveSave', Object.assign({
+                        enable: that.keep.enable,
+                        hours: that.keep.hours
+                    }, PostBase))
+                        .then(function (res) {
+                            if (res.data.code == 200) { that.$message.success(res.data.message); that.loadKeep(); }
+                            else { that.$message.error(res.data.message); }
+                        })
                         .catch(function () { that.$message.error('服务器内部错误'); });
+                },
+                runKeep() {
+                    let that = this;
+                    that.keepRunning = true;
+                    axios.post('/admin/source/accountKeepaliveRun', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            that.keepRunning = false;
+                            if (res.data.code == 200) {
+                                that.$message.success(res.data.message);
+                                that.keepLastText = that.keepText(res.data.data);
+                                that.getList();
+                            } else { that.$message.error(res.data.message); }
+                        })
+                        .catch(function () {
+                            that.keepRunning = false;
+                            that.$message.error('服务器内部错误');
+                        });
                 },
                 loadWebhook() {
                     let that = this;
@@ -186,10 +533,34 @@
                             if (res.data.code == 200) {
                                 (res.data.data || []).forEach(function (it) {
                                     if (it.conf_key === 'notify_webhook') that.webhook = it.conf_value || '';
+                                    if (it.conf_key === 'share_expire_days') {
+                                        var ed = parseInt(it.conf_value == null || it.conf_value === '' ? 1 : it.conf_value);
+                                        if ([0, 1, 7, 30, 60].indexOf(ed) >= 0) {
+                                            that.sharePreset = ed;
+                                            that.customDays = ed > 0 ? ed : 7;
+                                        } else {
+                                            that.sharePreset = -1;
+                                            that.customDays = ed > 0 ? ed : 7;
+                                        }
+                                    }
+                                    if (it.conf_key === 'transfer_keep_days') that.keepDays = parseInt(it.conf_value || 0);
                                 });
                             }
                         })
                         .catch(function () { });
+                },
+                saveShare() {
+                    let that = this;
+                    let ed = that.sharePreset === -1 ? (that.customDays || 7) : that.sharePreset;
+                    axios.post('/admin/conf/updateBaseConfig', Object.assign({
+                        share_expire_days: ed,
+                        transfer_keep_days: that.keepDays
+                    }, PostBase))
+                        .then(function (res) {
+                            if (res.data.code == 200) that.$message.success(ed > 0 ? ('分享有效期已保存（' + ed + ' 天）') : '分享有效期已保存（永久）');
+                            else that.$message.error(res.data.message);
+                        })
+                        .catch(function () { that.$message.error('服务器内部错误'); });
                 },
                 saveWebhook() {
                     let that = this;
@@ -200,7 +571,38 @@
                         })
                         .catch(function () { that.$message.error('服务器内部错误'); });
                 },
-                // 顺序检测所有账号，边检边更新徽标（避免一次性长阻塞）
+                loadSchedule() {
+                    let that = this;
+                    axios.post('/admin/api_list/scheduleGet', Object.assign({}, PostBase))
+                        .then(function (res) {
+                            if (res.data.code == 200 && res.data.data) {
+                                that.sched = Object.assign({}, that.sched, res.data.data);
+                            }
+                        })
+                        .catch(function () { });
+                },
+                saveProxy() {
+                    let that = this;
+                    if (!that.sched) return that.$message.error('配置尚未加载完成，请稍后再试');
+                    let sd = that.sched;
+                    that.proxySaving = true;
+                    axios.post('/admin/api_list/scheduleSave', Object.assign({}, PostBase, {
+                        api_proxy: (sd.api_proxy || '').trim(),
+                        api_timeout: sd.api_timeout, api_threads: sd.api_threads,
+                        plugin_proxy: sd.plugin_proxy || '', plugin_timeout: sd.plugin_timeout, plugin_threads: sd.plugin_threads,
+                        tg_enable: (sd.tg_enable === true || sd.tg_enable === 1 || sd.tg_enable === '1') ? 1 : 0,
+                        tg_proxy: sd.tg_proxy || '', tg_timeout: sd.tg_timeout, tg_threads: sd.tg_threads
+                    })).then(function (res) {
+                        that.proxySaving = false;
+                        if (res.data.code == 200) {
+                            sd.api_proxy = (sd.api_proxy || '').trim();
+                            that.$message.success('通道入口已保存');
+                        } else { that.$message.error(res.data.message); }
+                    }).catch(function () {
+                        that.proxySaving = false;
+                        that.$message.error('服务器内部错误');
+                    });
+                },
                 checkAllAccounts() {
                     let that = this;
                     if (that.checking) return;
@@ -266,6 +668,3 @@
             }
         });
     </script>
-</body>
-
-</html>

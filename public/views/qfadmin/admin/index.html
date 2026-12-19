@@ -91,7 +91,7 @@
 
 
     <!-- 添加框 -->
-    <el-dialog title="添加用户" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="添加用户" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formAdd" status-icon :rules="rules" ref="formAdd">
             <el-form-item label="帐号" :label-width="formLabelWidth" prop="admin_account">
                 <el-input size="medium" autocomplete="off" v-model="formAdd.admin_account"></el-input>
@@ -124,7 +124,7 @@
         </div>
     </el-dialog>
     <!-- 修改框 -->
-    <el-dialog title="修改用户" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="修改用户" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formEdit" status-icon :rules="rules" ref="formEdit">
             <el-form-item label="帐号" :label-width="formLabelWidth" prop="admin_account">
                 <el-input size="medium" autocomplete="off" v-model="formEdit.admin_account"></el-input>

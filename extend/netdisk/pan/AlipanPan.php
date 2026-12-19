@@ -99,7 +99,7 @@ class AlipanPan extends BasePan
         $share_token = $res['share_token'];
 
         $to_pdir_fid = Config('qfshop.ali_file'); //默认存储路径
-        if($this->expired_type == 2){
+        if($this->expired_type != 1){
             $to_pdir_fid = Config('qfshop.ali_file_time'); //临时资源路径
         }
         

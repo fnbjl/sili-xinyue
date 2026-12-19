@@ -77,7 +77,7 @@
 
 
     <!-- 添加框 -->
-    <el-dialog title="添加节点" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="添加节点" :visible.sync="dialogFormAdd" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formAdd" status-icon :rules="rules" ref="formAdd">
             <el-form-item label="节点名称" :label-width="formLabelWidth" prop="node_title">
                 <el-input size="medium" autocomplete="off" v-model="formAdd.node_title"></el-input>
@@ -122,7 +122,7 @@
         </div>
     </el-dialog>
     <!-- 修改框 -->
-    <el-dialog title="修改节点" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body :close-on-click-modal='false'>
+    <el-dialog title="修改节点" :visible.sync="dialogFormEdit" :modal-append-to-body='false' append-to-body :close-on-click-modal='true'>
         <el-form :model="formEdit" status-icon :rules="rules" ref="formEdit">
             <el-form-item label="节点名称" :label-width="formLabelWidth" prop="node_title">
                 <el-input size="medium" autocomplete="off" v-model="formEdit.node_title"></el-input>

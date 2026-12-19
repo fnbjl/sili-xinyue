@@ -205,3 +205,6 @@ while (true) {
         break;
     }
 }
+// schema refresh 20261217: restart worker to reload table fields
+
+// schema refresh 20261217b: restart worker to reload QuarkPlugin

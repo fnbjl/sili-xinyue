@@ -1,5 +1,5 @@
 <template id="Upload">
-    <el-dialog title="图片库" :visible.sync="visible" :modal-append-to-body='false' append-to-body :close-on-click-modal="false"
+    <el-dialog title="图片库" :visible.sync="visible" :modal-append-to-body='false' append-to-body :close-on-click-modal="true"
         width="725px">
         <div class="upload-boxs">
             <el-upload class="upload-right" action="/admin/attach/uploadImage" :on-success="handleUploadSuccess"
@@ -83,7 +83,7 @@
 
 <template id="Goodslist">
     <el-dialog title="商品库" :before-close="handleClose" :visible.sync="visible" :modal-append-to-body='false' append-to-body
-        :close-on-click-modal="false" width="900px">
+        :close-on-click-modal="true" width="900px">
         
         <el-form :inline="true">
             <div style="float:right">
